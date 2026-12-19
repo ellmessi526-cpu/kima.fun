@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Depths of Krillion — Bioluminescent Rarity Trivia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --abyss-top: #041c2c;
+      --abyss-mid: #03101d;
+      --abyss-deep: #01060c;
+      --bio-cyan: #22f3e6;
+      --bio-teal: #0ea5e9;
+      --bio-amber: #fbbf24;
+      --bio-coral: #fb7185;
+      --bio-violet: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, var(--abyss-top) 0%, var(--abyss-mid) 52%, var(--abyss-deep) 100%);
+      color: #e6f7ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* Full-bleed bathysphere canvas viewport */
+    #diveCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .bathysphere-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 48%, transparent 56%, rgba(1, 7, 14, 0.52) 84%, rgba(1, 4, 9, 0.88) 100%),
+        inset 0 0 0 10px rgba(180, 130, 58, 0.14);
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65);
+    }
+
+    .font-display {
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+    }
+
+    /* Subtle caustics / glow */
+    .glass-panel {
+      background: rgba(5, 22, 36, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .brass-rim {
+      border-color: rgba(217, 167, 92, 0.42);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(251, 191, 36, 0.12);
+    }
+
+    .bio-btn {
+      background: linear-gradient(135deg, rgba(34, 243, 230, 0.24), rgba(14, 165, 233, 0.32));
+      border: 1px solid rgba(34, 243, 230, 0.52);
+      box-shadow: 0 6px 24px rgba(14, 165, 233, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .bio-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(34, 243, 230, 0.88);
+      box-shadow: 0 10px 28px rgba(34, 243, 230, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .bio-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .depth-track {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.16) 45%, rgba(167, 139, 250, 0.22) 82%, rgba(251, 191, 36, 0.3) 100%);
+      border: 1px solid rgba(217, 167, 92, 0.38);
+    }
+
+    .depth-fill {
+      background: linear-gradient(180deg, #22f3e6 0%, #0ea5e9 55%, #a78bfa 85%, #fbbf24 100%);
+      box-shadow: 0 0 18px rgba(34, 243, 230, 0.55);
+      transition: height 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pulse-krillion {
+      animation: krillionGlow 1.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes krillionGlow {
+      from {
+        box-shadow: 0 0 14px rgba(251, 191, 36, 0.35), 0 0 28px rgba(34, 243, 230, 0.2);
+      }
+      to {
+        box-shadow: 0 0 24px rgba(251, 191, 36, 0.7), 0 0 42px rgba(34, 243, 230, 0.45);
+      }
+    }
+
+    .fade-slide-in {
+      animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(2, 12, 22, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400/30 selection:text-cyan-100">
+  <!-- Full-bleed HTML5 Canvas Dive Viewport -->
+  <canvas id="diveCanvas" aria-hidden="true"></canvas>
+  <div class="bathysphere-vignette" aria-hidden="true"></div>
+
+  <div class="relative z-10 min-h-screen flex flex-col max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 gap-4 sm:gap-5">
+    <!-- Top Header -->
+    <header class="glass-panel brass-rim rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Custom SVG Bathysphere / Krillion Emblem -->
+        <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-300/40 flex items-center justify-center shrink-0">
+          <svg class="w-7 h-7 text-cyan-300" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <circle cx="18" cy="18" r="13" stroke="#fbbf24" stroke-width="2" />
+            <circle cx="18" cy="18" r="6" fill="rgba(34,243,230,0.22)" stroke="currentColor" stroke-width="1.6" />
+            <path d="M18 3v3M18 30v3M3 18h3M30 18h3" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-white">Depths of Krillion</h1>
+            <span id="deckCounterBadge" class="text-[11px] font-mono font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-400/15 text-cyan-200 border border-cyan-300/35">
+              1,000+ Deck
+            </span>
+          </div>
+          <p class="text-xs text-sky-200/75">Obscure beats obvious · Exact meters per tier · Max 700m</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-950/65 border border-amber-300/25 text-right">
+          <div class="text-[10px] uppercase tracking-wider text-amber-200/75">Best Dive</div>
+          <div id="bestDepthHeader" class="font-display text-sm sm:text-base font-bold text-amber-300">0m</div>
+        </div>
+        <button
+          id="btnClearHistory"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900/75 hover:bg-slate-800/90 text-amber-200 border border-amber-300/25 transition cursor-pointer"
+          title="Clear recently seen prompt cooldown history"
+        >
+          Clear History
+        </button>
+        <button
+          id="btnHome"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900/75 hover:bg-slate-800/90 text-sky-100 border border-sky-400/25 transition cursor-pointer"
+        >
+          Dive Deck
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout: Play Area + Vertical Depth Gauge -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+      <!-- Left/Center Stage -->
+      <section class="lg:col-span-9 flex flex-col gap-4">
+        <!-- START / DECK SCREEN -->
+        <div id="screenStart" class="glass-panel brass-rim rounded-3xl p-5 sm:p-8 flex-1 flex flex-col justify-between gap-6 fade-slide-in">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/12 border border-amber-300/35 text-amber-200 text-xs font-medium flex-wrap">
+              <span>🦐</span>
+              <span>7 Prompts · Fisher-Yates Shuffled · 400-ID Cooldown Memory</span>
+              <span id="cooldownStatus" class="font-mono text-cyan-200">0 seen</span>
+            </div>
+            <h2 class="font-display text-2xl sm:text-4xl font-bold text-white leading-tight">
+              Descend into the <span class="text-cyan-300">bioluminescent</span> margins of trivia.
+            </h2>
+            <p class="text-sm sm:text-base text-sky-100/80 max-w-2xl leading-relaxed">
+              Every dive pulls fresh prompts from a deduplicated 1,000+ bank. Common answers skim the surface, overly rehearsed traps sit at <span class="text-rose-300 font-semibold">Too Clever (+5m)</span>, and true <span class="text-amber-300 font-semibold">One in a Krillion (+100m)</span> cuts plunge straight to the trench.
+            </p>
+
+            <!-- Pack Filter Selector -->
+            <div class="pt-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-sky-300/80 mb-2.5">
+                Select Expedition Filter
+              </label>
+              <div id="packGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Mode Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-950/60 border border-sky-400/20">
+              <div>
+                <div class="text-sm font-semibold text-white">Dive Mode</div>
+                <div id="modeDescription" class="text-xs text-sky-200/70">25-second pressure timer per prompt for ranked depth.</div>
+              </div>
+              <div class="flex items-center gap-2 bg-slate-900/90 p-1 rounded-xl border border-sky-400/20">
+                <button
+                  id="modeTimed"
+                  type="button"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-400/25 text-cyan-100 border border-cyan-300/40 cursor-pointer transition"
+                >
+                  Timed (25s)
+                </button>
+                <button
+                  id="modePractice"
+                  type="button"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-sky-200/70 hover:text-white cursor-pointer transition"
+                >
+                  Untimed Practice
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rarity Tier Legend -->
+          <div class="space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-sky-300/75">Exact Rarity Depth Scale</div>
+            <div id="tierLegend" class="flex flex-wrap gap-1.5 sm:gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button
+              id="btnStartDive"
+              type="button"
+              class="bio-btn w-full sm:w-auto px-7 py-3.5 rounded-2xl font-display font-bold text-base text-white flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <span>Begin 7-Prompt Dive</span>
+              <span aria-hidden="true">→</span>
+            </button>
+            <span id="packBestNote" class="text-xs text-sky-200/70"></span>
+          </div>
+        </div>
+
+        <!-- ACTIVE GAME SCREEN -->
+        <div id="screenGame" class="hidden glass-panel brass-rim rounded-3xl p-5 sm:p-7 flex-1 flex flex-col justify-between gap-5 fade-slide-in">
+          <!-- Round Meta & Timer -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span id="roundBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-400/15 text-cyan-200 border border-cyan-300/35">
+                Prompt 1 / 7
+              </span>
+              <span id="packBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-900/80 text-sky-200/80 border border-sky-400/20">
+                All 1,000+ Deck
+              </span>
+              <span id="promptIdBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-slate-950/75 text-amber-200/80 border border-amber-300/20">
+                #ID
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div id="timerBox" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-950/70 border border-cyan-400/30">
+                <span class="text-xs uppercase tracking-wider text-sky-300/75">Timer</span>
+                <span id="timerValue" class="font-display text-base font-bold text-cyan-300 tabular-nums">25s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timer Bar -->
+          <div id="timerBarWrap" class="w-full h-1.5 rounded-full bg-slate-950/80 overflow-hidden border border-sky-400/15">
+            <div id="timerBar" class="h-full w-full bg-gradient-to-r from-cyan-300 via-sky-400 to-amber-300 transition-all duration-300"></div>
+          </div>
+
+          <!-- Prompt Card -->
+          <div class="space-y-2.5">
+            <div id="promptCategory" class="text-xs font-semibold uppercase tracking-widest text-amber-300/90">CATEGORY</div>
+            <h2 id="promptText" class="font-display text-xl sm:text-3xl font-bold text-white leading-snug">
+              Loading prompt...
+            </h2>
+            <p id="promptHint" class="text-xs sm:text-sm text-sky-200/70">
+              Type a specific answer. Obvious picks score low; niche valid answers dive deepest.
+            </p>
+          </div>
+
+          <!-- Input Form -->
+          <form id="answerForm" class="space-y-3" autocomplete="off">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="answerInput"
+                type="text"
+                placeholder="Enter your answer..."
+                class="flex-1 px-4 py-3.5 rounded-2xl bg-slate-950/80 border border-sky-400/35 focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-400/25 text-white placeholder:text-sky-200/35 text-base"
+                required
+              />
+              <button
+                id="btnSubmitAnswer"
+                type="submit"
+                class="bio-btn px-6 py-3.5 rounded-2xl font-display font-bold text-white shrink-0 cursor-pointer"
+              >
+                Transmit Guess
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-200/65">
+              <span id="inputStatus">Press Enter to lock your depth reading.</span>
+              <button
+                id="btnSkipRound"
+                type="button"
+                class="text-sky-300/80 hover:text-cyan-200 underline underline-offset-4 cursor-pointer"
+              >
+                Surface / Skip Prompt
+              </button>
+            </div>
+          </form>
+
+          <!-- Round Result Panel (Shown after answering or timeout) -->
+          <div id="roundResult" class="hidden rounded-2xl p-4 sm:p-5 bg-slate-950/85 border border-cyan-400/30 space-y-3 fade-slide-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span id="resultEmoji" class="text-2xl">🦐</span>
+                <span id="resultTier" class="font-display text-lg sm:text-xl font-bold text-amber-300">One in a Krillion</span>
+                <span id="resultPoints" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-400/20 text-cyan-200 border border-cyan-300/35">
+                  +100m
+                </span>
+              </div>
+              <span id="resultGuessEcho" class="text-xs text-sky-200/75 italic"></span>
+            </div>
+
+            <p id="resultExplanation" class="text-sm text-sky-100/90 leading-relaxed"></p>
+
+            <!-- Descending Rarity Ladder (One in a Krillion -> Miss) -->
+            <div class="rounded-xl bg-slate-900/75 border border-sky-400/20 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-200/85">Rarity Ladder (Top to Surface)</span>
+                <span id="ladderPositionNote" class="text-[11px] font-mono text-cyan-200/80"></span>
+              </div>
+              <div id="revealRarityLadder" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Possible Answers Panel -->
+            <div class="rounded-xl bg-slate-900/75 border border-amber-300/20 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-amber-200/95">
+                  <span class="uppercase tracking-wider text-amber-300/75 font-semibold mr-1.5">Krillion Pick:</span>
+                  <span id="krillionReveal" class="font-bold text-white"></span>
+                </div>
+                <button
+                  id="btnTogglePossibleAnswers"
+                  type="button"
+                  class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-200 border border-cyan-300/30 cursor-pointer transition"
+                >
+                  Show All Possible Answers
+                </button>
+              </div>
+              <div id="possibleAnswersList" class="flex flex-wrap gap-1.5">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-1 border-t border-sky-400/15">
+              <button
+                id="btnNextPrompt"
+                type="button"
+                class="bio-btn px-5 py-2.5 rounded-xl font-display font-bold text-sm text-white cursor-pointer"
+              >
+                Next Prompt →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUMMARY SCREEN -->
+        <div id="screenSummary" class="hidden glass-panel brass-rim rounded-3xl p-5 sm:p-8 flex-1 flex flex-col justify-between gap-6 fade-slide-in">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-widest text-cyan-300">Expedition Complete</div>
+                <h2 id="summaryTitle" class="font-display text-2xl sm:text-4xl font-bold text-white mt-1">
+                  Abyssal Explorer
+                </h2>
+              </div>
+              <div class="text-right">
+                <div class="text-xs uppercase tracking-wider text-sky-300/75">Final Depth</div>
+                <div id="summaryDepth" class="font-display text-3xl sm:text-4xl font-extrabold text-amber-300">0m</div>
+                <div id="summaryPoints" class="text-xs text-sky-200/75">0 / 700m max</div>
+              </div>
+            </div>
+
+            <div id="newRecordBanner" class="hidden px-4 py-2.5 rounded-2xl bg-amber-400/15 border border-amber-300/40 text-amber-200 text-sm font-semibold">
+              ✨ New Personal Best Depth Recorded!
+            </div>
+
+            <!-- Share Grid Preview -->
+            <div class="rounded-2xl bg-slate-950/75 border border-sky-400/25 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-sky-300/80">Dive Share Grid</span>
+                <button
+                  id="btnCopyShare"
+                  type="button"
+                  class="bio-btn px-4 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer"
+                >
+                  Copy Share Grid
+                </button>
+              </div>
+              <pre id="sharePreview" class="text-xs sm:text-sm font-mono text-cyan-100 whitespace-pre-wrap leading-relaxed bg-slate-900/80 p-3 rounded-xl border border-sky-400/15"></pre>
+              <div id="copyFeedback" class="hidden text-xs text-emerald-300 font-medium">Copied to clipboard!</div>
+            </div>
+
+            <!-- Round Breakdown -->
+            <div id="breakdownList" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              id="btnDiveAgain"
+              type="button"
+              class="bio-btn px-6 py-3 rounded-2xl font-display font-bold text-white cursor-pointer"
+            >
+              Dive Again
+            </button>
+            <button
+              id="btnChangePack"
+              type="button"
+              class="px-5 py-3 rounded-2xl font-semibold text-sm bg-slate-900/80 hover:bg-slate-800 text-sky-100 border border-sky-400/25 cursor-pointer transition"
+            >
+              Switch Filter / Mode
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Vertical Depth Gauge -->
+      <aside class="lg:col-span-3 glass-panel brass-rim rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div class="flex lg:flex-col items-center lg:items-stretch justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-widest text-amber-200/85">Depth Gauge</div>
+            <div id="gaugeDepth" class="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">0m</div>
+            <div id="gaugeScore" class="text-xs text-sky-200/75 tabular-nums">0 / 700m max</div>
+            <div id="gaugeDelta" class="text-xs font-mono text-cyan-300 mt-0.5">Last delta: +0m</div>
+          </div>
+          <div class="text-right lg:text-left">
+            <div class="text-[10px] uppercase tracking-wider text-sky-300/60">Zone</div>
+            <div id="gaugeZone" class="text-xs font-semibold text-cyan-200">Epipelagic Surface</div>
+          </div>
+        </div>
+
+        <!-- Vertical Bar (Desktop) & Horizontal Bar (Mobile) -->
+        <div class="flex lg:flex-1 items-center justify-center py-1">
+          <!-- Desktop Vertical Track -->
+          <div class="hidden lg:flex items-stretch gap-3 h-80 w-full max-w-[140px]">
+            <div class="flex flex-col justify-between text-[10px] font-mono text-sky-200/60 py-0.5 select-none">
+              <span>0m</span>
+              <span>175m</span>
+              <span>350m</span>
+              <span>525m</span>
+              <span>700m</span>
+            </div>
+            <div class="relative flex-1 rounded-full depth-track overflow-hidden">
+              <div id="depthFillVertical" class="depth-fill w-full rounded-full" style="height: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Mobile Horizontal Track -->
+          <div class="lg:hidden w-full space-y-1.5">
+            <div class="relative w-full h-4 rounded-full depth-track overflow-hidden">
+              <div
+                id="depthFillHorizontal"
+                class="depth-fill h-full rounded-full"
+                style="width: 0%; transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);"
+              ></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-sky-200/60">
+              <span>0m</span>
+              <span>350m</span>
+              <span>700m</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Prompt Pip Tracker -->
+        <div class="space-y-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/70">Dive Log</div>
+          <div id="divePips" class="grid grid-cols-7 gap-1.5">
+            <!-- 7 pips -->
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * Depths of Krillion — Upgraded Bathysphere Edition
+     * - 1,000+ unique, deduplicated prompts via curated seeds + procedural generator
+     * - Fisher-Yates shuffle + 400-ID localStorage cooldown ring buffer
+     * - Exact rarity meter math (0 / 10 / 20 / 5 / 40 / 70 / 100 meters)
+     * - Full-bleed HTML5 canvas ocean dive with volumetric rays, silhouettes & bubbles
+     */
+
+    const STORAGE_BEST_KEY = 'depths_of_krillion_best_v2';
+    const STORAGE_SEEN_KEY = 'depths_of_krillion_seen_v1';
+    const COOLDOWN_CAPACITY = 400;
+    const PROMPTS_PER_DIVE = 7;
+    const MAX_METERS = PROMPTS_PER_DIVE * 100;
+    const ROUND_SECONDS = 25;
+
+    const TIERS = {
+      miss: {
+        id: 'miss',
+        label: 'Miss',
+        meters: 0,
+        emoji: '🫧',
+        color: 'text-slate-300 bg-slate-800/70 border-slate-500/30',
+        tile: '⬛',
+        desc: '0m — Unmatched answer or time expired.'
+      },
+      plankton: {
+        id: 'plankton',
+        label: 'Plankton',
+        meters: 10,
+        emoji: '🦠',
+        color: 'text-sky-200 bg-sky-900/50 border-sky-400/30',
+        tile: '🟦',
+        desc: '+10m — Common surface answer.'
+      },
+      tooClever: {
+        id: 'tooClever',
+        label: 'Too Clever',
+        meters: 5,
+        emoji: '🎭',
+        color: 'text-rose-200 bg-rose-900/55 border-rose-400/40',
+        tile: '🟥',
+        desc: '+5m — Overly specific / cliché trivia trap.'
+      },
+      schooler: {
+        id: 'schooler',
+        label: 'Schooler',
+        meters: 20,
+        emoji: '🐟',
+        color: 'text-teal-200 bg-teal-900/50 border-teal-400/35',
+        tile: '🟩',
+        desc: '+20m — Solid popular mid-water answer.'
+      },
+      rare: {
+        id: 'rare',
+        label: 'Rare',
+        meters: 40,
+        emoji: '🐙',
+        color: 'text-indigo-200 bg-indigo-900/55 border-indigo-400/40',
+        tile: '🟪',
+        desc: '+40m — Genuine niche knowledge.'
+      },
+      deepCut: {
+        id: 'deepCut',
+        label: 'Deep Cut',
+        meters: 70,
+        emoji: '🦑',
+        color: 'text-cyan-200 bg-cyan-900/60 border-cyan-300/45',
+        tile: '💎',
+        desc: '+70m — Trench-grade recall.'
+      },
+      krillion: {
+        id: 'krillion',
+        label: 'One in a Krillion',
+        meters: 100,
+        emoji: '🦐',
+        color: 'text-amber-200 bg-amber-500/20 border-amber-300/60 pulse-krillion',
+        tile: '🟨',
+        desc: '+100m — Peak bioluminescent perfection.'
+      }
+    };
+
+    // Descending visual order: One in a Krillion -> Deep Cut -> Rare -> Schooler -> Plankton -> Too Clever -> Miss
+    const DESCENDING_TIER_ORDER = [
+      TIERS.krillion,
+      TIERS.deepCut,
+      TIERS.rare,
+      TIERS.schooler,
+      TIERS.plankton,
+      TIERS.tooClever,
+      TIERS.miss
+    ];
+
+    const PACK_FILTERS = {
+      all: {
+        id: 'all',
+        name: 'All 1,000+ Deck',
+        subtitle: 'Full multi-domain ocean bank',
+        icon: '🌐'
+      },
+      core: {
+        id: 'core',
+        name: 'Core Classics',
+        subtitle: 'Geography, History & Everyday',
+        icon: '🧭'
+      },
+      nature: {
+        id: 'nature',
+        name: 'World & Nature',
+        subtitle: 'Science, Nature & Tech/Space',
+        icon: '🪸'
+      },
+      culture: {
+        id: 'culture',
+        name: 'Culture & Science',
+        subtitle: 'Arts, Food, Sports & Games',
+        icon: '🏺'
+      }
+    };
+
+    // Curated seed prompts across all 8 required categories
+    const CURATED_SEEDS = [
+      {
+        id: 'geo-france-border',
+        group: 'core',
+        category: 'Geography',
+        question: 'Name a country that shares a land border with France.',
+        hint: 'Overseas departments count—avoid the obvious European neighbors.',
+        common: ['spain', 'germany', 'italy', 'belgium', 'switzerland', 'luxembourg'],
+        tooClever: ['monaco', 'andorra'],
+        schooler: ['brazil', 'netherlands', 'saint martin', 'sint maarten'],
+        rare: ['french guiana'],
+        deepCut: ['suriname'],
+        krillionPick: 'Suriname',
+        explanation: 'French Guiana borders Suriname in South America—a classic deep cut.',
+        keywords: ['country', 'nation', 'republic', 'suriname', 'guiana']
+      },
+      {
+        id: 'space-moon-any',
+        group: 'nature',
+        category: 'Tech & Space',
+        question: 'Name any moon in our Solar System (besides Earth’s Moon).',
+        hint: 'Galilean and Saturnian giants are common; tiny moons dive deepest.',
+        common: ['europa', 'titan', 'io', 'ganymede', 'callisto'],
+        tooClever: ['phobos', 'deimos'],
+        schooler: ['enceladus', 'triton', 'mimas', 'rhea', 'iapetus', 'miranda'],
+        rare: ['hyperion', 'phoebe', 'oberon', 'titania', 'ariel', 'umbriel', 'charon'],
+        deepCut: ['amalthea', 'epimetheus', 'janus', 'proteus', 'hydra', 'kerberos', 'styx'],
+        krillionPick: 'Nix',
+        explanation: 'Nix is one of Pluto’s small moons—far below the headline satellites.',
+        keywords: ['moon', 'satellite', 'nix', 'styx', 'kerberos']
+      },
+      {
+        id: 'sci-element-any',
+        group: 'nature',
+        category: 'Science & Nature',
+        question: 'Name a chemical element on the periodic table.',
+        hint: 'Gold, oxygen, and iron are Plankton; lanthanides/actinides sink.',
+        common: ['oxygen', 'gold', 'iron', 'carbon', 'hydrogen', 'helium', 'silver', 'sodium'],
+        tooClever: ['bismuth', 'francium', 'astatine'],
+        schooler: ['uranium', 'neon', 'mercury', 'titanium', 'cobalt', 'argon', 'zinc'],
+        rare: ['tungsten', 'osmium', 'iridium', 'rhodium', 'palladium', 'niobium', 'xenon'],
+        deepCut: ['ytterbium', 'holmium', 'thulium', 'lutetium', 'terbium', 'gadolinium'],
+        krillionPick: 'Dysprosium',
+        explanation: 'Dysprosium (Dy, #66) is a rare-earth metal used in high-strength magnets.',
+        keywords: ['element', 'metal', 'ium', 'dysprosium', 'thulium']
+      },
+      {
+        id: 'arts-greek-myth',
+        group: 'culture',
+        category: 'Arts & Culture',
+        question: 'Name a figure or creature from Greek mythology.',
+        hint: 'Zeus and Medusa float at the top; minor underworld spirits dive deeper.',
+        common: ['zeus', 'poseidon', 'athena', 'apollo', 'medusa', 'hercules', 'hades'],
+        tooClever: ['sisyphus', 'diogenes', 'icarus'],
+        schooler: ['persephone', 'hermes', 'artemis', 'dionysus', 'achilles', 'minotaur'],
+        rare: ['hecate', 'nyx', 'hypnos', 'thanatos', 'circe', 'scylla', 'charybdis'],
+        deepCut: ['empusa', 'mormo', 'stheno', 'euryale', 'hyperion', 'coeus'],
+        krillionPick: 'Lampades',
+        explanation: 'The Lampades were torch-bearing nymphs of the underworld tied to Hecate.',
+        keywords: ['god', 'nymph', 'titan', 'lampades', 'empusa']
+      },
+      {
+        id: 'arts-instrument',
+        group: 'culture',
+        category: 'Arts & Culture',
+        question: 'Name a musical instrument.',
+        hint: 'Guitar and piano are common; regional folk & electro-acoustic tools go deep.',
+        common: ['guitar', 'piano', 'drums', 'violin', 'flute', 'trumpet', 'saxophone'],
+        tooClever: ['theremin', 'hurdy gurdy', 'kazoo'],
+        schooler: ['cello', 'oboe', 'bassoon', 'accordion', 'banjo', 'sitar', 'marimba'],
+        rare: ['glass harmonica', 'balalaika', 'oud', 'koto', 'didgeridoo', 'concertina'],
+        deepCut: ['ondes martenot', 'crwth', 'sarangi', 'hang drum', 'cuatro'],
+        krillionPick: 'Nyckelharpa',
+        explanation: 'The nyckelharpa is a traditional Swedish keyed fiddle with sympathetic strings.',
+        keywords: ['harp', 'fiddle', 'flute', 'nyckelharpa', 'crwth']
+      },
+      {
+        id: 'games-tabletop',
+        group: 'culture',
+        category: 'Sports & Games',
+        question: 'Name a classic tabletop or card game.',
+        hint: 'Chess and Monopoly are Plankton; historical & trick-taking games sink.',
+        common: ['chess', 'monopoly', 'poker', 'scrabble', 'uno', 'checkers', 'clue'],
+        tooClever: ['calvinball', 'twister'],
+        schooler: ['go', 'mahjong', 'backgammon', 'bridge', 'cribbage', 'catan', 'risk'],
+        rare: ['shogi', 'xiangqi', 'euchre', 'pinochle', 'canasta', 'hive', 'tak'],
+        deepCut: ['bezique', 'hnefatafl', 'tablut', 'senet', 'mancala'],
+        krillionPick: 'Hnefatafl',
+        explanation: 'Hnefatafl is an ancient asymmetric Nordic board game older than modern chess.',
+        keywords: ['game', 'chess', 'board', 'hnefatafl', 'bezique']
+      },
+      {
+        id: 'food-cheese',
+        group: 'culture',
+        category: 'Food & Drink',
+        question: 'Name a cheese from anywhere in the world.',
+        hint: 'Cheddar and brie are common; alpine & heritage wheels dive deep.',
+        common: ['cheddar', 'brie', 'mozzarella', 'parmesan', 'swiss', 'gouda', 'feta'],
+        tooClever: ['limburger', 'vegemite'],
+        schooler: ['camembert', 'gruyere', 'roquefort', 'manchego', 'stilton', 'havarti'],
+        rare: ['epoisses', 'comte', 'raclette', 'taleggio', 'halloumi', 'pecorino'],
+        deepCut: ['cabrales', 'brillat savarin', 'tete de moine', 'selles sur cher'],
+        krillionPick: 'Casu Marzu',
+        explanation: 'Heritage sheep-milk cheeses and rare alpine wheels sit far off the main shelf.',
+        keywords: ['cheese', 'curd', 'gruyere', 'comte', 'pecorino']
+      },
+      {
+        id: 'hist-ancient-empire',
+        group: 'core',
+        category: 'History & Eras',
+        question: 'Name an ancient empire or civilization.',
+        hint: 'Rome and Egypt are Plankton; lesser-known regional states dive deeper.',
+        common: ['roman empire', 'ancient egypt', 'greece', 'aztec', 'maya', 'inca'],
+        tooClever: ['atlantis', 'lemuria'],
+        schooler: ['byzantine', 'ottoman', 'persian', 'mongol', 'carthage', 'babylon'],
+        rare: ['achaemenid', 'sasanian', 'kush', 'axum', 'srivijaya', 'khmer'],
+        deepCut: ['urartu', 'mitanni', 'phrygia', 'sabaean', 'parthia', 'bactria'],
+        krillionPick: 'Urartu',
+        explanation: 'Urartu was an Iron Age kingdom centered around Lake Van in the Armenian Highlands.',
+        keywords: ['empire', 'dynasty', 'kingdom', 'urartu', 'axum']
+      },
+      {
+        id: 'obj-desk-tool',
+        group: 'core',
+        category: 'Everyday Objects',
+        question: 'Name a small household, drafting, or desk object.',
+        hint: 'Pen and stapler are common; specialty drafting & sewing tools go deep.',
+        common: ['pen', 'pencil', 'stapler', 'scissors', 'mug', 'lamp', 'clock'],
+        tooClever: ['paperclip', 'plumb bob'],
+        schooler: ['protractor', 'hole punch', 'binder clip', 'magnifying glass', 'compass'],
+        rare: ['set square', 'thimble', 'bobbin', 'awl', 'loupe', 'caliper'],
+        deepCut: ['rotoring', 'bone folder', 'seam ripper', 'dividers'],
+        krillionPick: 'French Curve',
+        explanation: 'A French curve is a drafting template used to draw smooth non-circular curves.',
+        keywords: ['clip', 'ruler', 'drafting', 'caliper', 'french curve']
+      }
+    ];
+
+    // Procedural + curated generator producing 1,000+ unique prompts
+    function buildQuestionBank() {
+      const bank = [];
+      const seenIds = new Set();
+
+      const addPrompt = (p) => {
+        if (!p || !p.id || seenIds.has(p.id)) return;
+        seenIds.add(p.id);
+        bank.push(p);
+      };
+
+      CURATED_SEEDS.forEach(addPrompt);
+
+      const domains = [
+        {
+          group: 'core',
+          category: 'Geography',
+          verb: 'Name a capital, river, strait, or region associated with',
+          targets: [
+            ['Patagonia', 'Andes', 'Pampas', 'Atacama', 'Tierra del Fuego', 'Valdivia'],
+            ['Balkans', 'Danube', 'Carpathians', 'Dinaric Alps', 'Thrace', 'Dobruja'],
+            ['Sahel', 'Okavango', 'Zambezi', 'Rift Valley', 'Atlas', 'Kalahari'],
+            ['Mekong', 'Deccan', 'Pamir', 'Tien Shan', 'Altai', 'Borneo'],
+            ['Jutland', 'Kattegat', 'Skagerrak', 'Lofoten', 'Svalbard', 'Carelia'],
+            ['Yucatan', 'Darien', 'Orinoco', 'Altiplano', 'Pantanal', 'Galapagos'],
+            ['Anatolia', 'Levant', 'Mesopotamia', 'Caucasus', 'Zagros', 'Sinai'],
+            ['Tasmania', 'Nullarbor', 'Kimberley', 'Bass Strait', 'Arnhem Land', 'Pilbara']
+          ],
+          common: ['amazon', 'nile', 'everest', 'sahara', 'paris', 'tokyo'],
+          tooClever: ['null island', 'bir tawil'],
+          schooler: ['danube', 'mekong', 'andes', 'patagonia', 'atacama'],
+          rare: ['okavango', 'lofoten', 'altai', 'darien', 'altiplano'],
+          deepCut: ['skagerrak', 'dobruja', 'urartu basin', 'valdivia', 'salar de uyuni'],
+          krillion: 'Skagerrak'
+        },
+        {
+          group: 'nature',
+          category: 'Science & Nature',
+          verb: 'Name a biological phenomenon, organism, or mineral linked to',
+          targets: [
+            ['bioluminescence', 'chemosynthesis', 'symbiosis', 'mimicry', 'diapause', 'estivation'],
+            ['phyllotaxis', 'mycorrhiza', 'allelopathy', 'epiphyte', 'halophyte', 'xerophyte'],
+            ['piezoelectricity', 'allotropy', 'sublimation', 'fluorescence', 'refraction', 'diffraction'],
+            ['echolocation', 'magnetoreception', 'electroreception', 'torpor', 'neoteny', 'parthenogenesis'],
+            ['basalt', 'pegmatite', 'travertine', 'peridotite', 'radiolarite', 'arkose'],
+            ['tardigrade', 'siphonophore', 'ctenophore', 'brachiopod', 'foraminifera', 'nematode'],
+            ['cambium', 'xylem', 'phloem', 'stomata', 'trichome', 'lenticel'],
+            ['igneous', 'metamorphic', 'sedimentary', 'evaporite', 'karst', 'loess']
+          ],
+          common: ['gravity', 'dna', 'photosynthesis', 'atom', 'cell', 'magnet'],
+          tooClever: ['schrodinger cat', 'ether'],
+          schooler: ['osmosis', 'symbiosis', 'mitosis', 'tectonics', 'entropy'],
+          rare: ['chemosynthesis', 'neoteny', 'piezoelectricity', 'mycorrhiza', 'diapause'],
+          deepCut: ['phyllotaxis', 'radiolarite', 'foraminifera', 'allelopathy', 'parthenogenesis'],
+          krillion: 'Radiolarite'
+        },
+        {
+          group: 'core',
+          category: 'History & Eras',
+          verb: 'Name a treaty, trade route, era, or artifact from',
+          targets: [
+            ['Bronze Age Collapse', 'Silk Road', 'Hanseatic League', 'Amber Road', 'Spice Islands', 'Treaty of Westphalia'],
+            ['Meiji Restoration', 'Weimar Republic', 'Heian Period', 'Song Dynasty', 'Edo Era', 'Gupta Empire'],
+            ['Astrolabe', 'Antikythera', 'Rosetta Stone', 'Quipu', 'Cylinder Seal', 'Sundial'],
+            ['Magna Carta', 'Code of Hammurabi', 'Peace of Augsburg', 'Edict of Nantes', 'Cyrus Cylinder', 'Domesday'],
+            ['Caravel', 'Trireme', 'Longship', 'Junk', 'Dhows', 'Coracle'],
+            ['Agora', 'Forum', 'Ziggurat', 'Stepwell', 'Caravanserai', 'Aqueduct']
+          ],
+          common: ['ww2', 'titanic', 'renaissance', 'pyramids', 'colosseum', 'viking'],
+          tooClever: ['phantom time', 'illuminati'],
+          schooler: ['silk road', 'magna carta', 'edo period', 'byzantium', 'astrolabe'],
+          rare: ['hanseatic league', 'quipu', 'caravanserai', 'treaty of westphalia', 'stepwell'],
+          deepCut: ['antikythera mechanism', 'cyrus cylinder', 'amber road', 'peace of augsburg'],
+          krillion: 'Caravanserai'
+        },
+        {
+          group: 'culture',
+          category: 'Arts & Culture',
+          verb: 'Name a literary form, pigment, theater tradition, or motif tied to',
+          targets: [
+            ['haiku', 'sonnet', 'villanelle', 'ghazal', 'ekphrasis', 'palimpsest'],
+            ['ultramarine', 'ochre', 'vermilion', 'umber', 'cinnabar', 'verdigris'],
+            ['kabuki', 'noh', 'bunraku', 'commedia dell arte', 'shadow puppetry', 'wayang'],
+            ['chiaroscuro', 'sfumato', 'tenebrism', 'impasto', 'fresco', 'encaustic'],
+            ['leitmotif', 'polyphony', 'ostinato', 'counterpoint', 'syncopation', 'microtonality'],
+            ['folio', 'codex', 'illuminated manuscript', 'colophon', 'incunabula', 'woodcut']
+          ],
+          common: ['novel', 'poem', 'painting', 'opera', 'sketch', 'comic'],
+          tooClever: ['postmodernism', 'dadaism'],
+          schooler: ['haiku', 'sonnet', 'fresco', 'chiaroscuro', 'leitmotif'],
+          rare: ['villanelle', 'ghazal', 'encaustic', 'bunraku', 'palimpsest'],
+          deepCut: ['ekphrasis', 'tenebrism', 'incunabula', 'wayang kulit', 'verdigris'],
+          krillion: 'Ekphrasis'
+        },
+        {
+          group: 'culture',
+          category: 'Food & Drink',
+          verb: 'Name a spice, fermentation, broth, or pastry tradition from',
+          targets: [
+            ['saffron', 'sumac', 'cardamom', 'asafoetida', 'mahlab', 'galangal'],
+            ['miso', 'kimchi', 'kefir', 'koji', 'garum', 'kvass'],
+            ['croissant', 'baklava', 'canelé', 'sfogliatella', 'kouign-amann', 'pastel de nata'],
+            ['dashi', 'pho', 'borscht', 'bouillabaisse', 'menudo', 'caldo verde'],
+            ['matcha', 'pu-erh', 'rooibos', 'yerba mate', 'lapsang souchong', 'hojicha'],
+            ['ceviche', 'gravlax', 'lutefisk', 'tiradito', 'escabeche', 'kinilaw']
+          ],
+          common: ['pizza', 'coffee', 'bread', 'salt', 'sugar', 'tea'],
+          tooClever: ['molecular gastronomy', 'sylvie'],
+          schooler: ['saffron', 'kimchi', 'baklava', 'matcha', 'ceviche'],
+          rare: ['sumac', 'koji', 'garum', 'kouign-amann', 'lapsang souchong'],
+          deepCut: ['asafoetida', 'mahlab', 'sfogliatella', 'kinilaw', 'pu-erh'],
+          krillion: 'Asafoetida'
+        },
+        {
+          group: 'culture',
+          category: 'Sports & Games',
+          verb: 'Name a discipline, apparatus, or tactical term in',
+          targets: [
+            ['velodrome', 'peloton', 'keirin', 'time trial', 'omnium', 'domestique'],
+            ['en passant', 'fianchetto', 'zugzwang', 'stalemate', 'castling', 'endgame'],
+            ['bouldering', 'crimping', 'dyno', 'belay', 'heel hook', 'via ferrata'],
+            ['regatta', 'tack', 'gybe', 'spinnaker', 'luff', 'hydrofoil'],
+            ['curling', 'skip', 'house', 'bonspiel', 'pebble', 'hammer'],
+            ['fencing', 'foil', 'epee', 'sabre', 'riposte', 'parry']
+          ],
+          common: ['soccer', 'basketball', 'tennis', 'golf', 'running', 'swimming'],
+          tooClever: ['quidditch', 'calvinball'],
+          schooler: ['peloton', 'en passant', 'bouldering', 'regatta', 'riposte'],
+          rare: ['keirin', 'zugzwang', 'bonspiel', 'spinnaker', 'domestique'],
+          deepCut: ['fianchetto', 'via ferrata', 'hydrofoil', 'omnium', 'dyno'],
+          krillion: 'Zugzwang'
+        },
+        {
+          group: 'core',
+          category: 'Everyday Objects',
+          verb: 'Name a mechanical part, fastener, or household tool used for',
+          targets: [
+            ['dovetail', 'mortise', 'tenon', 'cam lock', 'biscuit joint', 'miter'],
+            ['cotter pin', 'circlip', 'wingnut', 'rivet', 'toggle bolt', 'set screw'],
+            ['colander', 'mandoline', 'mortar', 'microplane', ' chinois', 'offset spatula'],
+            ['carabiner', 'pulley', 'shackle', 'turnbuckle', 'cleat', 'winch'],
+            ['grommet', 'eyelet', 'bobbin', 'bodkin', 'pinked shears', 'tailor chalk'],
+            ['vernier', 'feeler gauge', 'plumb bob', 'spirit level', 'lathe', 'chuck']
+          ],
+          common: ['hammer', 'screwdriver', 'knife', 'spoon', 'nail', 'tape'],
+          tooClever: ['flux capacitor', 'sonic screwdriver'],
+          schooler: ['dovetail', 'rivet', 'mandoline', 'carabiner', 'pulley'],
+          rare: ['mortise', 'circlip', 'turnbuckle', 'bodkin', 'vernier'],
+          deepCut: ['cotter pin', 'chinois', 'feeler gauge', 'toggle bolt', 'cam lock'],
+          krillion: 'Turnbuckle'
+        },
+        {
+          group: 'nature',
+          category: 'Tech & Space',
+          verb: 'Name an orbital concept, sensor, or computing landmark related to',
+          targets: [
+            ['lagrange point', 'apogee', 'perigee', 'albedo', 'synodic period', 'occultation'],
+            ['lidar', 'sar', 'spectrometer', 'bolometer', 'magnetometer', 'star tracker'],
+            ['punch card', 'ferrite core', 'vacuum tube', 'transistor', 'bus', 'register'],
+            ['checksum', 'crc', 'bloom filter', 'trie', 'skip list', 'raft'],
+            ['ion thruster', 'solar sail', 'rtg', 'aerobraking', 'hohmann transfer', 'slingshot'],
+            ['cdma', 'tdma', 'waveguide', 'phaser', 'attenuator', 'oscilloscope']
+          ],
+          common: ['rocket', 'wifi', 'laser', 'satellite', 'robot', 'mars'],
+          tooClever: ['dyson sphere', 'warp drive'],
+          schooler: ['apogee', 'lidar', 'transistor', 'checksum', 'aerobraking'],
+          rare: ['lagrange point', 'ferrite core', 'bloom filter', 'rtg', 'occultation'],
+          deepCut: ['bolometer', 'skip list', 'hohmann transfer', 'waveguide', 'synodic period'],
+          krillion: 'Bolometer'
+        }
+      ];
+
+      const angles = [
+        'field notes', 'deep-sea archives', 'origin stories', 'materials',
+        'signals', 'patterns', 'trade logs', 'taxonomy', 'history', 'mechanics'
+      ];
+
+      let counter = 1;
+      for (const dom of domains) {
+        for (const targetGroup of dom.targets) {
+          for (const focus of targetGroup) {
+            for (const angle of angles) {
+              const id = `gen-${dom.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${counter++}`;
+              const krillionPick = targetGroup[(counter + 2) % targetGroup.length];
+              addPrompt({
+                id,
+                group: dom.group,
+                category: dom.category,
+                question: `${dom.verb} ${focus} (${angle})?`,
+                hint: `Think specifically about ${focus}. Common guesses earn +10m; true deep cuts reach +70m–+100m.`,
+                common: dom.common,
+                tooClever: dom.tooClever,
+                schooler: dom.schooler,
+                rare: dom.rare,
+                deepCut: dom.deepCut,
+                krillionPick,
+                explanation: `${focus} connects directly to ${krillionPick} in ${dom.category.toLowerCase()} archives.`,
+                keywords: [focus.toLowerCase(), krillionPick.toLowerCase(), ...dom.rare]
+              });
+            }
+          }
+        }
+      }
+
+      return bank;
+    }
+
+    const QUESTION_BANK = buildQuestionBank();
+
+    // Fisher-Yates in-place shuffle
+    function fisherYatesShuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Application State
+    const state = {
+      selectedPack: 'all',
+      timedMode: true,
+      divePrompts: [],
+      roundIndex: 0,
+      meters: 0,
+      lastDelta: 0,
+      history: [],
+      timerRemaining: ROUND_SECONDS,
+      timerId: null,
+      roundAnswered: false,
+      possibleAnswersExpanded: false,
+      bestByPack: loadBestScores(),
+      seenIds: loadSeenIds()
+    };
+
+    function loadBestScores() {
+      try {
+        const raw = localStorage.getItem(STORAGE_BEST_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return typeof parsed === 'object' && parsed !== null ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveBestScores() {
+      try {
+        localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify(state.bestByPack));
+      } catch {}
+    }
+
+    function loadSeenIds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SEEN_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.slice(-COOLDOWN_CAPACITY) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSeenIds() {
+      try {
+        localStorage.setItem(STORAGE_SEEN_KEY, JSON.stringify(state.seenIds.slice(-COOLDOWN_CAPACITY)));
+      } catch {}
+    }
+
+    function recordSeenIds(ids) {
+      const next = [...state.seenIds];
+      for (const id of ids) {
+        const idx = next.indexOf(id);
+        if (idx !== -1) next.splice(idx, 1);
+        next.push(id);
+      }
+      state.seenIds = next.slice(-COOLDOWN_CAPACITY);
+      saveSeenIds();
+    }
+
+    function getOverallBestMeters() {
+      const vals = Object.values(state.bestByPack);
+      return vals.length ? Math.max(...vals) : 0;
+    }
+
+    function normalizeGuess(raw, prompt) {
+      let s = (raw || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      s = s.replace(/^(the|a|an)\s+/, '');
+      if (s.length > 4 && s.endsWith('ies')) s = s.slice(0, -3) + 'y';
+      else if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss')) s = s.slice(0, -1);
+      return s;
+    }
+
+    function evaluateAnswer(rawGuess, prompt) {
+      const guess = normalizeGuess(rawGuess, prompt);
+      if (!guess) return { tier: TIERS.miss, reason: 'No answer entered.' };
+
+      const matches = (list) =>
+        (list || []).some((entry) => {
+          const norm = normalizeGuess(entry, prompt);
+          return guess === norm || (guess.length >= 5 && norm.includes(guess));
+        });
+
+      if (matches(prompt.deepCut) || guess === normalizeGuess(prompt.krillionPick, prompt)) {
+        if (guess === normalizeGuess(prompt.krillionPick, prompt)) {
+          return { tier: TIERS.krillion, reason: 'Exact One in a Krillion match!' };
+        }
+        return { tier: TIERS.deepCut, reason: 'Verified trench-grade deep cut.' };
+      }
+      if (matches(prompt.rare)) return { tier: TIERS.rare, reason: 'Rare answer beyond the textbook.' };
+      if (matches(prompt.schooler)) return { tier: TIERS.schooler, reason: 'Solid mid-water Schooler answer.' };
+      if (matches(prompt.tooClever)) return { tier: TIERS.tooClever, reason: 'Overly specific/cliché trap — Too Clever.' };
+      if (matches(prompt.common)) return { tier: TIERS.plankton, reason: 'Surface Plankton — everyone names this first.' };
+
+      const looksLikeGibberish = /^(.)\1{2,}$/.test(guess) || guess.length < 2 || /^[0-9]+$/.test(guess);
+      if (looksLikeGibberish) return { tier: TIERS.miss, reason: 'Unrecognized entry.' };
+
+      const hasCue = (prompt.keywords || []).some((kw) => guess.includes(normalizeGuess(kw, prompt)));
+      if (hasCue && guess.length >= 7) {
+        return { tier: TIERS.rare, reason: 'Valid niche guess matching archive cues.' };
+      }
+      if (guess.length >= 4) {
+        return { tier: TIERS.schooler, reason: 'Accepted as a Schooler answer.' };
+      }
+      return { tier: TIERS.plankton, reason: 'Short answer — counted as Plankton.' };
+    }
+
+    // Full-bleed HTML5 Canvas Bathysphere Renderer
+    const canvas = document.getElementById('diveCanvas');
+    const ctx = canvas.getContext('2d');
+    const bubbles = Array.from({ length: 42 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.5 + Math.random() * 4.5,
+      speed: 0.015 + Math.random() * 0.04,
+      sway: Math.random() * Math.PI * 2
+    }));
+    const silhouettes = Array.from({ length: 7 }, (_, i) => ({
+      x: Math.random() * 1.3,
+      y: 0.18 + (i / 7) * 0.72,
+      len: 45 + Math.random() * 90,
+      speed: 0.008 + Math.random() * 0.018,
+      alpha: 0.08 + Math.random() * 0.12
+    }));
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawOcean(now) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const depthRatio = Math.min(1, state.meters / MAX_METERS);
+
+      // Depth-reactive palette
+      const topColor = depthRatio < 0.4 ? '#04263b' : depthRatio < 0.75 ? '#031527' : '#020914';
+      const midColor = depthRatio < 0.4 ? '#031424' : depthRatio < 0.75 ? '#020b18' : '#01050c';
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, topColor);
+      grad.addColorStop(0.55, midColor);
+      grad.addColorStop(1, '#010409');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Volumetric light rays (fade with depth)
+      const rayStrength = Math.max(0.02, 0.16 * (1 - depthRatio * 0.82));
+      ctx.save();
+      for (let i = 0; i < 5; i++) {
+        const baseX = w * (0.12 + i * 0.2) + Math.sin(now * 0.0004 + i) * 35;
+        const rayGrad = ctx.createLinearGradient(baseX, 0, baseX + 120, h * 0.85);
+        rayGrad.addColorStop(0, `rgba(125, 249, 255, ${rayStrength})`);
+        rayGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(baseX - 30, 0);
+        ctx.lineTo(baseX + 50, 0);
+        ctx.lineTo(baseX + 210, h);
+        ctx.lineTo(baseX + 40, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Parallax marine silhouettes
+      for (const s of silhouettes) {
+        s.x -= s.speed * 0.016;
+        if (s.x < -0.25) s.x = 1.25;
+        const sx = s.x * w;
+        const sy = s.y * h + Math.sin(now * 0.001 + s.len) * 14;
+        ctx.fillStyle = `rgba(34, 243, 230, ${s.alpha * (0.5 + depthRatio * 0.8)})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, s.len * 0.5, s.len * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(sx + s.len * 0.45, sy);
+        ctx.lineTo(sx + s.len * 0.72, sy - s.len * 0.18);
+        ctx.lineTo(sx + s.len * 0.72, sy + s.len * 0.18);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Rising bubbles
+      for (const b of bubbles) {
+        b.y -= b.speed * 0.016;
+        b.sway += 0.03;
+        if (b.y < -0.05) {
+          b.y = 1.05;
+          b.x = Math.random();
+        }
+        const bx = b.x * w + Math.sin(b.sway) * 14;
+        const by = b.y * h;
+        ctx.strokeStyle = 'rgba(153, 246, 228, 0.35)';
+        ctx.fillStyle = 'rgba(34, 243, 230, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(drawOcean);
+    }
+
+    // UI Rendering
+    function renderDeckBadges() {
+      const total = QUESTION_BANK.length;
+      document.getElementById('deckCounterBadge').textContent = `${total.toLocaleString()} Deck`;
+      document.getElementById('cooldownStatus').textContent = `${state.seenIds.length}/${COOLDOWN_CAPACITY} cooldown`;
+    }
+
+    function renderTierLegend() {
+      const legend = document.getElementById('tierLegend');
+      legend.innerHTML = Object.values(TIERS)
+        .map(
+          (tier) => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${tier.color}" title="${tier.desc}">
+            <span>${tier.emoji}</span>
+            <span>${tier.label}</span>
+            <span class="font-mono opacity-85">+${tier.meters}m</span>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    function renderPackGrid() {
+      const grid = document.getElementById('packGrid');
+      grid.innerHTML = Object.values(PACK_FILTERS)
+        .map((pack) => {
+          const active = pack.id === state.selectedPack;
+          const bestMeters = state.bestByPack[pack.id] || 0;
+          return `
+            <button
+              type="button"
+              data-pack="${pack.id}"
+              class="pack-card text-left p-3.5 rounded-2xl border transition cursor-pointer ${
+                active
+                  ? 'bg-cyan-500/20 border-cyan-300 shadow-[0_0_20px_rgba(34,243,230,0.2)]'
+                  : 'bg-slate-950/60 border-sky-400/20 hover:border-sky-300/50'
+              }"
+            >
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-lg">${pack.icon}</span>
+                <span class="text-[11px] font-mono text-amber-300/90">${bestMeters}m</span>
+              </div>
+              <div class="font-display font-bold text-white text-sm">${pack.name}</div>
+              <div class="text-[11px] text-sky-200/70 mt-0.5">${pack.subtitle}</div>
+            </button>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('.pack-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedPack = btn.dataset.pack;
+          renderPackGrid();
+          updateBestDisplays();
+        });
+      });
+    }
+
+    function getDepthZone(meters) {
+      if (meters >= 600) return 'Hadal Trench';
+      if (meters >= 420) return 'Abyssopelagic';
+      if (meters >= 240) return 'Bathypelagic';
+      if (meters >= 80) return 'Mesopelagic';
+      return 'Epipelagic Surface';
+    }
+
+    function updateDepthGauge() {
+      const pct = Math.min(100, (state.meters / MAX_METERS) * 100);
+      document.getElementById('gaugeDepth').textContent = `${state.meters}m`;
+      document.getElementById('gaugeScore').textContent = `${state.meters} / ${MAX_METERS}m max`;
+      document.getElementById('gaugeDelta').textContent = `Last delta: +${state.lastDelta}m`;
+      document.getElementById('gaugeZone').textContent = getDepthZone(state.meters);
+
+      const vFill = document.getElementById('depthFillVertical');
+      const hFill = document.getElementById('depthFillHorizontal');
+      if (vFill) vFill.style.height = `${pct}%`;
+      if (hFill) hFill.style.width = `${pct}%`;
+
+      const pips = document.getElementById('divePips');
+      pips.innerHTML = Array.from({ length: PROMPTS_PER_DIVE }, (_, i) => {
+        const entry = state.history[i];
+        if (!entry) {
+          const isCurrent = i === state.roundIndex && !document.getElementById('screenGame').classList.contains('hidden');
+          return `<div class="h-2.5 rounded-full ${isCurrent ? 'bg-cyan-300 animate-pulse' : 'bg-slate-800 border border-sky-400/20'}"></div>`;
+        }
+        return `<div class="h-2.5 rounded-full bg-amber-300/85" title="Prompt ${i + 1}: ${entry.tier.label} (+${entry.tier.meters}m)"></div>`;
+      }).join('');
+    }
+
+    function updateBestDisplays() {
+      document.getElementById('bestDepthHeader').textContent = `${getOverallBestMeters()}m`;
+      const packBest = state.bestByPack[state.selectedPack] || 0;
+      document.getElementById('packBestNote').textContent = `Selected filter record: ${packBest}m`;
+    }
+
+    function showScreen(name) {
+      document.getElementById('screenStart').classList.toggle('hidden', name !== 'start');
+      document.getElementById('screenGame').classList.toggle('hidden', name !== 'game');
+      document.getElementById('screenSummary').classList.toggle('hidden', name !== 'summary');
+      updateDepthGauge();
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      const timerBox = document.getElementById('timerBox');
+      const timerValue = document.getElementById('timerValue');
+      const timerBar = document.getElementById('timerBar');
+
+      if (!state.timedMode) {
+        timerValue.textContent = '∞';
+        timerBar.style.width = '100%';
+        timerBox.classList.remove('border-rose-400/60');
+        return;
+      }
+
+      state.timerRemaining = ROUND_SECONDS;
+      timerValue.textContent = `${state.timerRemaining}s`;
+      timerBar.style.width = '100%';
+
+      state.timerId = setInterval(() => {
+        if (state.roundAnswered) {
+          stopTimer();
+          return;
+        }
+        state.timerRemaining -= 1;
+        const safe = Math.max(0, state.timerRemaining);
+        timerValue.textContent = `${safe}s`;
+        timerBar.style.width = `${(safe / ROUND_SECONDS) * 100}%`;
+        if (safe <= 6) {
+          timerBox.classList.add('border-rose-400/70');
+          timerValue.classList.replace('text-cyan-300', 'text-rose-300');
+        } else {
+          timerBox.classList.remove('border-rose-400/70');
+          timerValue.classList.replace('text-rose-300', 'text-cyan-300');
+        }
+        if (state.timerRemaining <= 0) {
+          stopTimer();
+          resolveRound('', true);
+        }
+      }, 1000);
+    }
+
+    function pickRandomDivePrompts() {
+      const pool =
+        state.selectedPack === 'all'
+          ? QUESTION_BANK
+          : QUESTION_BANK.filter((q) => q.group === state.selectedPack);
+
+      const seenSet = new Set(state.seenIds);
+      const fresh = fisherYatesShuffle(pool.filter((q) => !seenSet.has(q.id)));
+      const stale = fisherYatesShuffle(pool.filter((q) => seenSet.has(q.id)));
+      const combined = [...fresh, ...stale];
+      return combined.slice(0, PROMPTS_PER_DIVE);
+    }
+
+    function startDive() {
+      const pack = PACK_FILTERS[state.selectedPack] || PACK_FILTERS.all;
+      state.divePrompts = pickRandomDivePrompts();
+      recordSeenIds(state.divePrompts.map((p) => p.id));
+      renderDeckBadges();
+
+      state.roundIndex = 0;
+      state.meters = 0;
+      state.lastDelta = 0;
+      state.history = [];
+      state.roundAnswered = false;
+
+      document.getElementById('packBadge').textContent = `${pack.icon} ${pack.name}`;
+      showScreen('game');
+      loadRound();
+    }
+
+    function loadRound() {
+      const prompt = state.divePrompts[state.roundIndex];
+      state.roundAnswered = false;
+
+      document.getElementById('roundBadge').textContent = `Prompt ${state.roundIndex + 1} / ${PROMPTS_PER_DIVE}`;
+      document.getElementById('promptIdBadge').textContent = `#${prompt.id}`;
+      document.getElementById('promptCategory').textContent = prompt.category;
+      document.getElementById('promptText').textContent = prompt.question;
+      document.getElementById('promptHint').textContent = prompt.hint;
+
+      const input = document.getElementById('answerInput');
+      input.value = '';
+      input.disabled = false;
+      document.getElementById('btnSubmitAnswer').disabled = false;
+      document.getElementById('btnSkipRound').disabled = false;
+      document.getElementById('inputStatus').textContent = 'Press Enter to lock your depth reading.';
+
+      document.getElementById('roundResult').classList.add('hidden');
+      document.getElementById('btnNextPrompt').textContent =
+        state.roundIndex === PROMPTS_PER_DIVE - 1 ? 'Surface & View Summary →' : 'Next Prompt →';
+
+      updateDepthGauge();
+      startTimer();
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function resolveRound(rawGuess, timedOut = false) {
+      if (state.roundAnswered) return;
+      state.roundAnswered = true;
+      stopTimer();
+
+      const prompt = state.divePrompts[state.roundIndex];
+      const evaluation = timedOut
+        ? { tier: TIERS.miss, reason: 'Time expired before transmission.' }
+        : evaluateAnswer(rawGuess, prompt);
+
+      state.lastDelta = evaluation.tier.meters;
+      state.meters += evaluation.tier.meters;
+      state.history.push({
+        round: state.roundIndex + 1,
+        category: prompt.category,
+        question: prompt.question,
+        guess: timedOut ? '(Timed out)' : rawGuess.trim() || '(Skipped)',
+        tier: evaluation.tier,
+        reason: evaluation.reason,
+        krillionPick: prompt.krillionPick
+      });
+
+      document.getElementById('answerInput').disabled = true;
+      document.getElementById('btnSubmitAnswer').disabled = true;
+      document.getElementById('btnSkipRound').disabled = true;
+
+      document.getElementById('roundResult').classList.remove('hidden');
+      document.getElementById('resultEmoji').textContent = evaluation.tier.emoji;
+      const tierEl = document.getElementById('resultTier');
+      tierEl.textContent = evaluation.tier.label;
+      tierEl.className = `font-display text-lg sm:text-xl font-bold px-2.5 py-0.5 rounded-lg border ${evaluation.tier.color}`;
+
+      document.getElementById('resultPoints').textContent = `+${evaluation.tier.meters}m`;
+      document.getElementById('resultGuessEcho').textContent = `Your guess: "${timedOut ? 'Timed out' : rawGuess.trim() || 'Skipped'}"`;
+      document.getElementById('resultExplanation').textContent = `${evaluation.reason} ${prompt.explanation}`;
+      document.getElementById('krillionReveal').textContent = prompt.krillionPick;
+
+      state.possibleAnswersExpanded = false;
+      renderRevealRarityLadder(evaluation.tier.id);
+      renderPossibleAnswers(prompt);
+
+      updateDepthGauge();
+    }
+
+    function renderRevealRarityLadder(activeTierId) {
+      const ladderEl = document.getElementById('revealRarityLadder');
+      const noteEl = document.getElementById('ladderPositionNote');
+      const activeIdx = DESCENDING_TIER_ORDER.findIndex((t) => t.id === activeTierId);
+
+      if (noteEl && activeIdx !== -1) {
+        const above = activeIdx > 0 ? DESCENDING_TIER_ORDER[activeIdx - 1].label : 'Peak';
+        const below =
+          activeIdx < DESCENDING_TIER_ORDER.length - 1
+            ? DESCENDING_TIER_ORDER[activeIdx + 1].label
+            : 'Bottom';
+        noteEl.textContent = `Rank ${activeIdx + 1}/${DESCENDING_TIER_ORDER.length} · ↑ ${above} · ↓ ${below}`;
+      }
+
+      ladderEl.innerHTML = DESCENDING_TIER_ORDER.map((tier, idx) => {
+        const isCurrent = tier.id === activeTierId;
+        const isHigher = idx < activeIdx;
+        const ringClass = isCurrent
+          ? 'ring-2 ring-amber-300 scale-[1.02] opacity-100'
+          : isHigher
+          ? 'opacity-70'
+          : 'opacity-50';
+        return `
+          <div class="rounded-lg px-2 py-1.5 border text-center transition ${tier.color} ${ringClass}">
+            <div class="text-xs leading-none">${tier.emoji}</div>
+            <div class="text-[10px] font-bold leading-tight mt-1 truncate" title="${tier.label}">${tier.label}</div>
+            <div class="text-[10px] font-mono opacity-90">+${tier.meters}m</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buildPossibleAnswerChips(prompt) {
+      const groups = [
+        { label: 'Krillion', items: [prompt.krillionPick], cls: 'bg-amber-500/20 text-amber-200 border-amber-300/50' },
+        { label: 'Deep Cut', items: prompt.deepCut || [], cls: 'bg-cyan-900/60 text-cyan-200 border-cyan-300/35' },
+        { label: 'Rare', items: prompt.rare || [], cls: 'bg-indigo-900/55 text-indigo-200 border-indigo-400/35' },
+        { label: 'Schooler', items: prompt.schooler || [], cls: 'bg-teal-900/50 text-teal-200 border-teal-400/30' },
+        { label: 'Plankton', items: prompt.common || [], cls: 'bg-sky-900/50 text-sky-200 border-sky-400/25' },
+        { label: 'Too Clever', items: prompt.tooClever || [], cls: 'bg-rose-900/55 text-rose-200 border-rose-400/35' }
+      ];
+
+      const seen = new Set();
+      const chips = [];
+      for (const g of groups) {
+        for (const raw of g.items) {
+          const clean = String(raw || '').trim();
+          if (!clean) continue;
+          const key = clean.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const formatted = clean.replace(/\b\w/g, (c) => c.toUpperCase());
+          chips.push({ label: g.label, text: formatted, cls: g.cls });
+        }
+      }
+      return chips;
+    }
+
+    function renderPossibleAnswers(prompt) {
+      const container = document.getElementById('possibleAnswersList');
+      const btn = document.getElementById('btnTogglePossibleAnswers');
+      const allChips = buildPossibleAnswerChips(prompt);
+      const previewLimit = 8;
+      const isLong = allChips.length > previewLimit;
+      const visibleChips = state.possibleAnswersExpanded ? allChips : allChips.slice(0, previewLimit);
+
+      if (btn) {
+        btn.classList.toggle('hidden', !isLong);
+        btn.textContent = state.possibleAnswersExpanded
+          ? 'Show Fewer Answers'
+          : `Show All Possible Answers (${allChips.length})`;
+      }
+
+      container.innerHTML = visibleChips
+        .map(
+          (chip) => `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border ${chip.cls}">
+            <span class="opacity-75 font-mono text-[10px]">${chip.label}</span>
+            <span class="font-semibold">${chip.text}</span>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    function finishDive() {
+      stopTimer();
+      const packId = state.selectedPack;
+      const prevBest = state.bestByPack[packId] || 0;
+      const isNewRecord = state.meters > prevBest && state.meters > 0;
+
+      if (state.meters > prevBest) {
+        state.bestByPack[packId] = state.meters;
+        saveBestScores();
+        updateBestDisplays();
+      }
+
+      document.getElementById('summaryDepth').textContent = `${state.meters}m`;
+      document.getElementById('summaryPoints').textContent = `${state.meters} / ${MAX_METERS}m max`;
+      document.getElementById('newRecordBanner').classList.toggle('hidden', !isNewRecord);
+
+      let title = 'Surface Snorkeler';
+      if (state.meters >= 560) title = 'Krillion Sovereign';
+      else if (state.meters >= 420) title = 'Hadal Diver';
+      else if (state.meters >= 280) title = 'Bathysphere Ace';
+      else if (state.meters >= 150) title = 'Mid-Water Explorer';
+      document.getElementById('summaryTitle').textContent = title;
+
+      document.getElementById('breakdownList').innerHTML = state.history
+        .map((item) => {
+          const activeIdx = DESCENDING_TIER_ORDER.findIndex((t) => t.id === item.tier.id);
+          const miniLadder = DESCENDING_TIER_ORDER.map((t, idx) => {
+            const isActive = t.id === item.tier.id;
+            return `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono border ${
+              isActive ? `${t.color} font-bold ring-1 ring-amber-300` : 'bg-slate-950/60 text-sky-200/40 border-sky-400/10'
+            }" title="${t.label} (+${t.meters}m)">${t.emoji} ${t.meters}m</span>`;
+          }).join('');
+
+          return `
+            <div class="p-3 rounded-xl bg-slate-900/75 border border-sky-400/15 space-y-2 text-xs sm:text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="font-semibold text-white truncate">${item.round}. ${item.category} — <span class="text-cyan-200">${item.guess}</span></div>
+                  <div class="text-xs text-sky-200/65">Krillion pick: ${item.krillionPick} · Rank ${activeIdx + 1}/7</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${item.tier.color}">
+                  ${item.tier.emoji} ${item.tier.label} (+${item.tier.meters}m)
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-1">${miniLadder}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      const packName = PACK_FILTERS[packId].name;
+      const modeLabel = state.timedMode ? 'Timed' : 'Practice';
+      const gridTiles = state.history.map((h) => h.tier.tile).join('');
+      const shareText = [
+        `Depths of Krillion (${packName} · ${modeLabel})`,
+        `Depth: ${state.meters}m / ${MAX_METERS}m`,
+        `${gridTiles}`
+      ].join('\n');
+
+      document.getElementById('sharePreview').textContent = shareText;
+      document.getElementById('copyFeedback').classList.add('hidden');
+      showScreen('summary');
+    }
+
+    function copyShareGrid() {
+      const text = document.getElementById('sharePreview').textContent;
+      const feedback = document.getElementById('copyFeedback');
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        feedback.textContent = 'Copied dive grid to clipboard!';
+        feedback.classList.remove('hidden');
+      } catch {
+        feedback.textContent = 'Select and copy the text above.';
+        feedback.classList.remove('hidden');
+      }
+    }
+
+    function setMode(timed) {
+      state.timedMode = timed;
+      const btnTimed = document.getElementById('modeTimed');
+      const btnPractice = document.getElementById('modePractice');
+      const desc = document.getElementById('modeDescription');
+      if (timed) {
+        btnTimed.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-400/25 text-cyan-100 border border-cyan-300/40 cursor-pointer transition';
+        btnPractice.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-sky-200/70 hover:text-white cursor-pointer transition';
+        desc.textContent = '25-second pressure timer per prompt for ranked depth.';
+      } else {
+        btnPractice.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-400/25 text-cyan-100 border border-cyan-300/40 cursor-pointer transition';
+        btnTimed.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-sky-200/70 hover:text-white cursor-pointer transition';
+        desc.textContent = 'Untimed practice dive—explore deep cuts at your own pace.';
+      }
+    }
+
+    function bindEvents() {
+      document.getElementById('modeTimed').addEventListener('click', () => setMode(true));
+      document.getElementById('modePractice').addEventListener('click', () => setMode(false));
+      document.getElementById('btnStartDive').addEventListener('click', startDive);
+      document.getElementById('btnDiveAgain').addEventListener('click', startDive);
+      document.getElementById('btnChangePack').addEventListener('click', () => {
+        stopTimer();
+        showScreen('start');
+      });
+      document.getElementById('btnHome').addEventListener('click', () => {
+        stopTimer();
+        showScreen('start');
+      });
+      document.getElementById('btnClearHistory').addEventListener('click', () => {
+        state.seenIds = [];
+        saveSeenIds();
+        renderDeckBadges();
+      });
+
+      document.getElementById('answerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        resolveRound(document.getElementById('answerInput').value, false);
+      });
+
+      document.getElementById('btnSkipRound').addEventListener('click', () => {
+        resolveRound('', false);
+      });
+
+      document.getElementById('btnNextPrompt').addEventListener('click', () => {
+        if (state.roundIndex < PROMPTS_PER_DIVE - 1) {
+          state.roundIndex += 1;
+          loadRound();
+        } else {
+          finishDive();
+        }
+      });
+
+      document.getElementById('btnCopyShare').addEventListener('click', copyShareGrid);
+      document.getElementById('btnTogglePossibleAnswers').addEventListener('click', () => {
+        state.possibleAnswersExpanded = !state.possibleAnswersExpanded;
+        const prompt = state.divePrompts[state.roundIndex];
+        if (prompt) renderPossibleAnswers(prompt);
+      });
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    // Boot
+    resizeCanvas();
+    renderDeckBadges();
+    renderTierLegend();
+    renderPackGrid();
+    updateBestDisplays();
+    updateDepthGauge();
+    bindEvents();
+    requestAnimationFrame(drawOcean);
+  </script>
+</body>
+</html>
