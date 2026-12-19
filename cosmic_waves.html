@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COSMIC WAVES</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800&display=swap');
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050816;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .font-display { font-family: 'Orbitron', sans-serif; }
+    .glass {
+      background: rgba(10, 16, 36, 0.9);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="relative w-full h-full overflow-hidden bg-[#050816]">
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="pointer-events-none fixed top-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+      <div class="pointer-events-auto flex items-center gap-1.5 glass rounded-2xl border border-slate-700/70 p-1">
+        <button id="hudModeRace" type="button" class="mode-tab rounded-xl px-3 py-1.5 text-xs font-display font-bold uppercase transition">Race</button>
+        <button id="hudModeClassic" type="button" class="mode-tab rounded-xl px-3 py-1.5 text-xs font-display font-bold uppercase transition">Classic</button>
+        <button id="hudModeEndless" type="button" class="mode-tab rounded-xl px-3 py-1.5 text-xs font-display font-bold uppercase transition">Endless</button>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 glass rounded-2xl border border-slate-700/70 px-3.5 py-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-2">
+          <span id="hudLevelName" class="font-display font-bold text-cyan-300">W1-1</span>
+          <div class="w-20 sm:w-28 h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div id="hudProgressBar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 w-0 transition-all duration-100"></div>
+          </div>
+          <span id="hudProgressText" class="font-mono text-slate-200 tabular-nums">0%</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div>
+          <span id="hudMetricLabel" class="text-slate-400 mr-1">Attempt</span>
+          <span id="hudMetricValue" class="font-mono font-bold text-cyan-200">#1</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div>
+          <span id="hudBestLabel" class="text-slate-400 mr-1">Row</span>
+          <span id="hudBest" class="font-mono font-bold text-amber-300">1/20</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div>
+          <span class="text-slate-400 mr-1">Coins</span>
+          <span id="hudCoins" class="font-mono font-bold text-emerald-300">0</span>
+          <span id="hudCombo" class="ml-1.5 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/50 px-1.5 py-0.5 text-[10px] font-mono font-bold text-fuchsia-200 hidden">x1</span>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="btnLevels" type="button" class="glass rounded-xl border border-slate-700/70 px-3 py-2 text-xs font-semibold hover:border-cyan-400/70">Levels</button>
+        <button id="btnSkins" type="button" class="glass rounded-xl border border-slate-700/70 px-3 py-2 text-xs font-semibold hover:border-cyan-400/70">Skin Shop</button>
+        <button id="btnMute" type="button" class="glass rounded-xl border border-slate-700/70 px-3 py-2 text-xs font-semibold hover:border-cyan-400/70">SFX</button>
+        <button id="btnPause" type="button" class="glass rounded-xl border border-slate-700/70 px-3 py-2 text-xs font-semibold hover:border-cyan-400/70">Pause</button>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-40 hidden glass rounded-xl border border-cyan-400/60 px-4 py-2 text-xs font-semibold text-cyan-200"></div>
+
+    <!-- Start Overlay -->
+    <div id="overlayStart" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75">
+      <div class="glass w-full max-w-md rounded-3xl border border-slate-700/80 p-6 text-center space-y-5">
+        <div>
+          <h1 class="font-display text-3xl font-extrabold tracking-wider text-cyan-300">COSMIC WAVES</h1>
+          <p class="text-xs text-slate-400 mt-1">Hold Space / Up / Click to rise • Release to dive</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="startModeRace" type="button" class="rounded-xl border border-slate-700 bg-slate-900 py-2.5 text-xs font-display font-bold uppercase hover:border-cyan-400">Race</button>
+          <button id="startModeClassic" type="button" class="rounded-xl border border-cyan-400 bg-cyan-500/20 py-2.5 text-xs font-display font-bold uppercase text-cyan-200">Classic</button>
+          <button id="startModeEndless" type="button" class="rounded-xl border border-slate-700 bg-slate-900 py-2.5 text-xs font-display font-bold uppercase hover:border-fuchsia-400">Endless</button>
+        </div>
+        <div class="flex gap-2">
+          <button id="btnPlay" type="button" class="flex-1 rounded-2xl bg-gradient-to-r from-cyan-400 to-fuchsia-400 py-3 font-display text-sm font-extrabold uppercase text-slate-950">Play</button>
+          <button id="btnStartSkins" type="button" class="rounded-2xl border border-fuchsia-500/60 bg-fuchsia-950/40 px-4 py-3 text-xs font-bold uppercase text-fuchsia-200 hover:border-fuchsia-400">Shop</button>
+          <button id="btnStartLevels" type="button" class="rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-bold uppercase hover:border-cyan-400">Sector Select</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlayPause" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/75">
+      <div class="glass w-full max-w-sm rounded-3xl border border-slate-700/80 p-6 text-center space-y-4">
+        <h2 class="font-display text-2xl font-bold text-white">Paused</h2>
+        <div class="flex flex-col gap-2">
+          <button id="btnResume" type="button" class="rounded-xl bg-cyan-400 py-2.5 font-display text-xs font-bold uppercase text-slate-950">Resume</button>
+          <button id="btnRestartPause" type="button" class="rounded-xl border border-slate-700 bg-slate-900 py-2.5 text-xs font-semibold">Restart</button>
+          <button id="btnMenuPause" type="button" class="rounded-xl border border-slate-700 bg-slate-900 py-2.5 text-xs font-semibold">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Crash Overlay -->
+    <div id="overlayCrash" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/75">
+      <div class="glass w-full max-w-sm rounded-3xl border border-rose-500/60 p-6 text-center space-y-4">
+        <h2 id="crashTitle" class="font-display text-2xl font-bold text-rose-400">Crashed</h2>
+        <p id="crashStats" class="text-sm text-slate-300 font-mono">Reached 0%</p>
+        <div class="flex gap-2">
+          <button id="btnRetry" type="button" class="flex-1 rounded-xl bg-rose-500 py-2.5 font-display text-xs font-bold uppercase text-white">Retry (Space)</button>
+          <button id="btnCrashLevels" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold">Levels</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Complete Overlay -->
+    <div id="overlayComplete" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/75">
+      <div class="glass w-full max-w-sm rounded-3xl border border-emerald-400/60 p-6 text-center space-y-4">
+        <h2 id="completeTitle" class="font-display text-2xl font-bold text-emerald-300">Cleared!</h2>
+        <p id="completeStats" class="text-sm text-slate-300 font-mono">Level Cleared</p>
+        <div class="flex gap-2">
+          <button id="btnNextLevel" type="button" class="flex-1 rounded-xl bg-emerald-400 py-2.5 font-display text-xs font-bold uppercase text-slate-950">Next</button>
+          <button id="btnReplayComplete" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold">Replay</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Levels Modal -->
+    <div id="modalLevels" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/85">
+      <div class="glass w-full max-w-2xl max-h-[85vh] rounded-3xl border border-slate-700/80 p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-lg font-bold text-cyan-300">Sector Select</h2>
+          <button id="btnCloseLevels" type="button" class="rounded-xl border border-slate-700 px-3 py-1.5 text-xs font-semibold hover:border-rose-400">Close</button>
+        </div>
+        <div id="worldTabsContainer" class="grid grid-cols-3 gap-2"></div>
+        <div id="levelListContainer" class="overflow-y-auto custom-scroll space-y-2 pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Skins Modal -->
+    <div id="modalSkins" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/85">
+      <div class="glass w-full max-w-md rounded-3xl border border-slate-700/80 p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-bold text-fuchsia-300">Skin Shop</h2>
+            <p class="text-xs text-slate-400">Balance: <span id="shopCoins" class="font-mono font-bold text-emerald-300">0</span> coins</p>
+          </div>
+          <button id="btnCloseSkins" type="button" class="rounded-xl border border-slate-700 px-3 py-1.5 text-xs font-semibold hover:border-rose-400">Close</button>
+        </div>
+        <div id="skinListContainer" class="space-y-2 max-h-[60vh] overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cosmic_wave_save_v1';
+    const VIRTUAL_HEIGHT = 720;
+    const LEVELS_PER_WORLD = 20;
+    const SPECIAL_WORLD_INDEX = 3;
+    const SPECIAL_LEVELS_COUNT = 10;
+    const SPECIAL_WORLD_COST = 150;
+
+    const WORLDS = [
+      { id: 'skyward', name: 'World 1: Skyward', accent: '#22d3ee', ceilingSafe: true, floorSafe: true, lavaFloor: false, isSpecial: false, ruleText: 'Safe ceiling & floor' },
+      { id: 'floorbound', name: 'World 2: Floorbound', accent: '#a78bfa', ceilingSafe: false, floorSafe: true, lavaFloor: false, isSpecial: false, ruleText: 'Safe floor, ceiling danger' },
+      { id: 'magma', name: 'World 3: Magma Core', accent: '#fb923c', ceilingSafe: false, floorSafe: false, lavaFloor: true, isSpecial: false, ruleText: 'Floor is lava' },
+      { id: 'void', name: 'Special: Void Abyss', accent: '#c084fc', ceilingSafe: false, floorSafe: false, lavaFloor: false, isSpecial: true, ruleText: 'Dark void • No safe rails' }
+    ];
+
+    const SKINS = [
+      { id: 'classic', name: 'Cyan Dart', color: '#22d3ee', price: 0 },
+      { id: 'plasma', name: 'Fuchsia Pulse', color: '#e879f9', price: 60 },
+      { id: 'solar', name: 'Solar Flare', color: '#facc15', price: 120 },
+      { id: 'emerald', name: 'Emerald Wing', color: '#34d399', price: 180 },
+      { id: 'crimson', name: 'Crimson Viper', color: '#fb7185', price: 260 },
+      { id: 'ghost', name: 'Phantom White', color: '#f8fafc', price: 350 }
+    ];
+
+    function loadSave() {
+      const fallback = {
+        bestPct: {},
+        bestTime: {},
+        completed: {},
+        unlockedLevel: [0, 0, 0, 0],
+        specialUnlocked: false,
+        endlessBest: 0,
+        coins: 0,
+        ownedSkins: ['classic'],
+        skinId: 'classic',
+        muted: false
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        const unlocked = Array.isArray(parsed.unlockedLevel) ? parsed.unlockedLevel : [0, 0, 0, 0];
+        const owned = Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length
+          ? parsed.ownedSkins.filter(id => SKINS.some(s => s.id === id))
+          : ['classic'];
+        if (!owned.includes('classic')) owned.unshift('classic');
+        return {
+          bestPct: parsed.bestPct || {},
+          bestTime: parsed.bestTime || {},
+          completed: parsed.completed || {},
+          unlockedLevel: [
+            Math.max(0, Math.min(LEVELS_PER_WORLD - 1, Number(unlocked[0]) || 0)),
+            Math.max(0, Math.min(LEVELS_PER_WORLD - 1, Number(unlocked[1]) || 0)),
+            Math.max(0, Math.min(LEVELS_PER_WORLD - 1, Number(unlocked[2]) || 0)),
+            Math.max(0, Math.min(SPECIAL_LEVELS_COUNT - 1, Number(unlocked[3]) || 0))
+          ],
+          specialUnlocked: Boolean(parsed.specialUnlocked),
+          endlessBest: Number(parsed.endlessBest) || 0,
+          coins: Math.max(0, Number(parsed.coins) || 0),
+          ownedSkins: owned,
+          skinId: SKINS.some(s => s.id === parsed.skinId) ? parsed.skinId : 'classic',
+          muted: Boolean(parsed.muted)
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    const saveData = loadSave();
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 1600);
+    }
+
+    class SynthAudio {
+      constructor(muted = false) {
+        this.ctx = null;
+        this.muted = muted;
+      }
+      ensureContext() {
+        if (this.muted) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.ctx) this.ctx = new AudioCtx();
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      }
+      tone(freq, duration, type = 'sine', gainVal = 0.06) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      playCrash() {
+        this.ensureContext();
+        this.tone(140, 0.25, 'sawtooth', 0.09);
+      }
+      playComplete() {
+        this.ensureContext();
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.16, 'triangle', 0.07), i * 70);
+        });
+      }
+    }
+
+    const audio = new SynthAudio(saveData.muted);
+
+    function getCorridorAt(x, nodes) {
+      if (!nodes || nodes.length === 0) return { top: 120, bottom: 600 };
+      if (x <= nodes[0].x) return { top: nodes[0].top, bottom: nodes[0].bottom };
+      for (let i = 0; i < nodes.length - 1; i++) {
+        const a = nodes[i];
+        const b = nodes[i + 1];
+        if (x >= a.x && x <= b.x) {
+          const t = (x - a.x) / Math.max(1, b.x - a.x);
+          return {
+            top: a.top + (b.top - a.top) * t,
+            bottom: a.bottom + (b.bottom - a.bottom) * t
+          };
+        }
+      }
+      const last = nodes[nodes.length - 1];
+      return { top: last.top, bottom: last.bottom };
+    }
+
+    function buildLevels() {
+      const levels = [];
+      for (let w = 0; w < WORLDS.length; w++) {
+        const world = WORLDS[w];
+        const count = world.isSpecial ? SPECIAL_LEVELS_COUNT : LEVELS_PER_WORLD;
+        for (let i = 0; i < count; i++) {
+          const levelNum = i + 1;
+          const diffFactor = i / Math.max(1, count - 1);
+          const lateSurge = Math.pow(diffFactor, 1.45);
+          const speed = Math.round(410 + w * 55 + i * 16 + lateSurge * 130);
+          const length = Math.round(5000 + w * 550 + i * 210);
+          const gapBase = Math.max(185, 435 - w * 32 - i * 9 - lateSurge * 55);
+          const nodes = [];
+          const segCount = 7 + Math.floor(i / 2.2);
+          for (let s = 0; s <= segCount; s++) {
+            const x = Math.round((s / segCount) * length);
+            if (s === 0) {
+              nodes.push({ x, top: 120, bottom: 600 });
+            } else if (s === segCount) {
+              nodes.push({ x, top: 145, bottom: 575 });
+            } else {
+              const wave = Math.sin(s * 1.65 + i * 0.85 + w * 1.2) * (95 + diffFactor * 125 + lateSurge * 45);
+              const center = Math.max(200, Math.min(VIRTUAL_HEIGHT - 200, 360 + wave));
+              const halfGap = gapBase * 0.5;
+              nodes.push({
+                x,
+                top: Math.max(48, Math.round(center - halfGap)),
+                bottom: Math.min(VIRTUAL_HEIGHT - 48, Math.round(center + halfGap))
+              });
+            }
+          }
+          const hazards = [];
+          const hazardCount = 4 + Math.floor(i * 1.1) + w * 2 + Math.floor(lateSurge * 8);
+          for (let h = 0; h < hazardCount; h++) {
+            const hx = Math.round(((h + 1) / (hazardCount + 1)) * length);
+            const c = getCorridorAt(hx, nodes);
+            const kindRoll = (h * 2 + i + w) % 5;
+            if (kindRoll === 0) {
+              const onTop = (h + i) % 2 === 0;
+              hazards.push({ type: 'spike', x: hx, y: onTop ? c.top : c.bottom, size: 58 + Math.min(28, Math.floor(i * 1.4 + lateSurge * 10)), dir: onTop ? 'down' : 'up' });
+            } else if (kindRoll === 1) {
+              hazards.push({ type: 'gear', x: hx, y: (c.top + c.bottom) * 0.5, radius: 36 + Math.min(24, Math.floor(i * 1.2 + lateSurge * 8)), teeth: 9 + (h % 3), speed: (h % 2 === 0 ? 1 : -1) * (3.2 + w * 0.65 + i * 0.25 + lateSurge * 1.8) });
+            } else if (kindRoll === 2) {
+              hazards.push({ type: 'bar', x: hx, baseY: (c.top + c.bottom) * 0.5, width: 34, height: 155 + Math.min(60, i * 3.5), amp: 74 + Math.min(65, i * 4 + lateSurge * 25), speed: 3.2 + w * 0.55 + i * 0.2 + lateSurge * 1.4, phase: h * 1.1 });
+            } else if (kindRoll === 3) {
+              // Pulsing vertical laser gate (only lethal when active)
+              const span = Math.max(95, (c.bottom - c.top) * 0.56);
+              hazards.push({ type: 'laser', x: hx, y: (c.top + c.bottom) * 0.5, height: span, width: 14, period: 2.2, duty: 0.48, phase: h * 0.9 });
+            } else {
+              // Orbiting sawblade around corridor center
+              hazards.push({ type: 'saw', x: hx, baseY: (c.top + c.bottom) * 0.5, radius: 26, orbitR: Math.min(90, (c.bottom - c.top) * 0.24), speed: 2.4 + i * 0.08, phase: h * 1.4 });
+            }
+          }
+          levels.push({
+            id: `${world.id}-l${levelNum}`,
+            worldIndex: w,
+            levelIndexInWorld: i,
+            levelCountInWorld: count,
+            levelNumber: levelNum,
+            name: world.isSpecial ? `V-${levelNum}` : `W${w + 1}-${levelNum}`,
+            speed,
+            length,
+            accent: world.accent,
+            nodes,
+            hazards
+          });
+        }
+      }
+      return levels;
+    }
+
+    const LEVELS = buildLevels();
+
+    function getWorldStartIndex(worldIndex) {
+      let idx = 0;
+      for (let w = 0; w < worldIndex; w++) {
+        idx += WORLDS[w].isSpecial ? SPECIAL_LEVELS_COUNT : LEVELS_PER_WORLD;
+      }
+      return idx;
+    }
+
+    const state = {
+      mode: 'classic',
+      worldIndex: 0,
+      levelIndex: 0,
+      phase: 'start',
+      attempt: 1,
+      distance: 0,
+      elapsed: 0,
+      shipY: 360,
+      shipVy: 0,
+      holding: false,
+      combo: 1,
+      shake: 0,
+      lastHudUpdate: 0,
+      trail: [],
+      particles: [],
+      endlessNodes: [],
+      endlessHazards: [],
+      endlessGenX: 0
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let viewWidth = window.innerWidth;
+    let viewHeight = window.innerHeight;
+    let scaleX = 1;
+    let scaleY = 1;
+    let bgGradient = null;
+
+    function getCurrentLevel() {
+      return LEVELS[state.levelIndex] || LEVELS[0];
+    }
+
+    function getCurrentWorld() {
+      const lvl = getCurrentLevel();
+      return WORLDS[lvl.worldIndex] || WORLDS[0];
+    }
+
+    function isLevelUnlocked(lvl) {
+      if (state.mode !== 'classic') return true;
+      const world = WORLDS[lvl.worldIndex];
+      if (world && world.isSpecial && !saveData.specialUnlocked) return false;
+      return lvl.levelIndexInWorld <= (saveData.unlockedLevel[lvl.worldIndex] || 0);
+    }
+
+    function worldToScreenX(x) {
+      return (140 + (x - state.distance)) * scaleX;
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      viewWidth = window.innerWidth;
+      viewHeight = window.innerHeight;
+      canvas.width = Math.floor(viewWidth * dpr);
+      canvas.height = Math.floor(viewHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      scaleX = viewWidth / 1280;
+      scaleY = viewHeight / VIRTUAL_HEIGHT;
+      bgGradient = null;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function updateHud() {
+      const hudLevelName = document.getElementById('hudLevelName');
+      const hudProgressBar = document.getElementById('hudProgressBar');
+      const hudProgressText = document.getElementById('hudProgressText');
+      const hudMetricLabel = document.getElementById('hudMetricLabel');
+      const hudMetricValue = document.getElementById('hudMetricValue');
+      const hudBestLabel = document.getElementById('hudBestLabel');
+      const hudBest = document.getElementById('hudBest');
+      const hudCoins = document.getElementById('hudCoins');
+      if (hudCoins) hudCoins.textContent = `${saveData.coins || 0}`;
+
+      if (state.mode === 'endless') {
+        const distMeters = Math.floor(state.distance / 25);
+        const bestMeters = Math.floor((saveData.endlessBest || 0) / 25);
+        hudLevelName.textContent = 'ENDLESS';
+        hudProgressText.textContent = `${distMeters}m`;
+        hudProgressBar.style.width = `${Math.min(100, (distMeters % 500) / 5)}%`;
+        hudMetricLabel.textContent = 'Time';
+        hudMetricValue.textContent = `${state.elapsed.toFixed(1)}s`;
+        hudBestLabel.textContent = 'Best';
+        hudBest.textContent = `${bestMeters}m`;
+      } else {
+        const lvl = getCurrentLevel();
+        const pct = Math.max(0, Math.min(100, Math.floor((state.distance / lvl.length) * 100)));
+        hudLevelName.textContent = lvl.name;
+        hudProgressText.textContent = `${pct}%`;
+        hudProgressBar.style.width = `${pct}%`;
+
+        if (state.mode === 'race') {
+          hudMetricLabel.textContent = 'Time';
+          hudMetricValue.textContent = `${state.elapsed.toFixed(2)}s`;
+          hudBestLabel.textContent = 'Best';
+          const bestT = saveData.bestTime[lvl.id];
+          hudBest.textContent = bestT !== undefined ? `${bestT.toFixed(2)}s` : '--';
+        } else {
+          const worldCount = lvl.levelCountInWorld || LEVELS_PER_WORLD;
+          const unlocked = (saveData.unlockedLevel[lvl.worldIndex] || 0) + 1;
+          hudMetricLabel.textContent = 'Attempt';
+          hudMetricValue.textContent = `#${state.attempt}`;
+          hudBestLabel.textContent = 'Row';
+          hudBest.textContent = `${unlocked}/${worldCount}`;
+        }
+      }
+      const hudCombo = document.getElementById('hudCombo');
+      if (hudCombo) {
+        if (state.combo > 1 && state.phase === 'playing') {
+          hudCombo.textContent = `x${state.combo}`;
+          hudCombo.classList.remove('hidden');
+        } else {
+          hudCombo.classList.add('hidden');
+        }
+      }
+    }
+
+    function syncModeButtons() {
+      const map = [
+        ['hudModeRace', 'race'],
+        ['hudModeClassic', 'classic'],
+        ['hudModeEndless', 'endless']
+      ];
+      map.forEach(([id, mode]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const active = state.mode === mode;
+        el.className = active
+          ? 'mode-tab rounded-xl px-3 py-1.5 text-xs font-display font-bold uppercase transition bg-cyan-400 text-slate-950'
+          : 'mode-tab rounded-xl px-3 py-1.5 text-xs font-display font-bold uppercase transition text-slate-300 hover:text-white';
+      });
+    }
+
+    function updatePhysics(dt) {
+      if (state.phase !== 'playing') return;
+      const isEndless = state.mode === 'endless';
+      const lvl = getCurrentLevel();
+      const speed = isEndless ? Math.min(820, 430 + state.distance * 0.018) : lvl.speed;
+
+      state.distance += speed * dt;
+      state.elapsed += dt;
+
+      const holding = state.holding;
+      const targetVy = holding ? -360 : 340;
+      state.shipVy += (targetVy - state.shipVy) * Math.min(1, dt * 16);
+      state.shipY += state.shipVy * dt;
+
+      if (isEndless) {
+        while (state.endlessGenX < state.distance + 2600) {
+          const prev = state.endlessNodes[state.endlessNodes.length - 1] || { x: 0, top: 130, bottom: 590 };
+          const nextX = prev.x + 360;
+          const wave = Math.sin(nextX * 0.0022) * 110;
+          const gap = Math.max(250, 420 - state.distance * 0.006);
+          const center = Math.max(220, Math.min(VIRTUAL_HEIGHT - 220, 360 + wave));
+          const node = {
+            x: nextX,
+            top: Math.max(55, Math.round(center - gap * 0.5)),
+            bottom: Math.min(VIRTUAL_HEIGHT - 55, Math.round(center + gap * 0.5))
+          };
+          state.endlessNodes.push(node);
+          if (Math.random() < 0.65) {
+            state.endlessHazards.push({
+              type: 'spike',
+              x: nextX - 140,
+              y: Math.random() < 0.5 ? node.top : node.bottom,
+              size: 54,
+              dir: Math.random() < 0.5 ? 'down' : 'up'
+            });
+          }
+          state.endlessGenX = nextX;
+        }
+        if (state.distance > (saveData.endlessBest || 0)) {
+          saveData.endlessBest = Math.floor(state.distance);
+          persistSave();
+        }
+      }
+
+      const nodes = isEndless ? state.endlessNodes : lvl.nodes;
+      const corridor = getCorridorAt(state.distance + 140, nodes);
+      const shipX = state.distance + 140;
+      const prevShipX = shipX - speed * dt;
+      const prevShipY = state.shipY - state.shipVy * dt;
+      const shipRadius = 7; // Core ship hitbox radius
+      const world = getCurrentWorld();
+
+      // Sub-stepped sample points along the frame's motion path to prevent tunneling
+      const sweepSteps = 4;
+      const samplePoints = [];
+      for (let s = 0; s <= sweepSteps; s++) {
+        const t = s / sweepSteps;
+        samplePoints.push({
+          x: prevShipX + (shipX - prevShipX) * t,
+          y: prevShipY + (state.shipY - prevShipY) * t
+        });
+      }
+
+      if (state.mode === 'classic') {
+        if (state.shipY - shipRadius <= corridor.top) {
+          if (world.ceilingSafe) state.shipY = corridor.top + shipRadius;
+          else { triggerCrash(); return; }
+        }
+        if (state.shipY + shipRadius >= corridor.bottom) {
+          if (world.floorSafe) state.shipY = corridor.bottom - shipRadius;
+          else { triggerCrash(); return; }
+        }
+      } else if (state.shipY - shipRadius <= corridor.top || state.shipY + shipRadius >= corridor.bottom) {
+        triggerCrash();
+        return;
+      }
+
+      // Helper: shortest distance from point (px, py) to segment (ax, ay)-(bx, by)
+      const distToSegment = (px, py, ax, ay, bx, by) => {
+        const vx = bx - ax;
+        const vy = by - ay;
+        const lenSq = vx * vx + vy * vy;
+        if (lenSq < 1e-6) return Math.hypot(px - ax, py - ay);
+        const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / lenSq));
+        return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+      };
+
+      // Helper: exact point-in-triangle + edge-distance check for a spike triangle
+      const hitTriangle = (px, py, r, ax, ay, bx, by, cx, cy) => {
+        const minX = Math.min(ax, bx, cx) - r;
+        const maxX = Math.max(ax, bx, cx) + r;
+        const minY = Math.min(ay, by, cy) - r;
+        const maxY = Math.max(ay, by, cy) + r;
+        if (px < minX || px > maxX || py < minY || py > maxY) return false;
+
+        const sign = (p1x, p1y, p2x, p2y, p3x, p3y) =>
+          (p1x - p3x) * (p2y - p3y) - (p2x - p3x) * (p1y - p3y);
+        const d1 = sign(px, py, ax, ay, bx, by);
+        const d2 = sign(px, py, bx, by, cx, cy);
+        const d3 = sign(px, py, cx, cy, ax, ay);
+        const inside = !(((d1 < 0) || (d2 < 0) || (d3 < 0)) && ((d1 > 0) || (d2 > 0) || (d3 > 0)));
+        if (inside) return true;
+
+        const edgeDist = Math.min(
+          distToSegment(px, py, ax, ay, bx, by),
+          distToSegment(px, py, bx, by, cx, cy),
+          distToSegment(px, py, cx, cy, ax, ay)
+        );
+        return edgeDist <= r;
+      };
+
+      // Helper: circle-to-axis-aligned-box collision
+      const hitBox = (px, py, r, cx, cy, halfW, halfH) => {
+        const closestX = Math.max(cx - halfW, Math.min(px, cx + halfW));
+        const closestY = Math.max(cy - halfH, Math.min(py, cy + halfH));
+        const dx = px - closestX;
+        const dy = py - closestY;
+        return dx * dx + dy * dy <= r * r;
+      };
+
+      // Obstacle collision checks: 1:1 with rendered geometry + swept sub-steps
+      const hazards = isEndless ? state.endlessHazards : lvl.hazards;
+      for (let i = 0; i < hazards.length; i++) {
+        const h = hazards[i];
+        if (Math.abs(h.x - shipX) > 300 && Math.abs(h.x - prevShipX) > 300) continue;
+
+        if (h.type === 'spike') {
+          const halfBase = h.size * 0.5;
+          const tipY = h.dir === 'down' ? h.y + h.size * 0.9 : h.y - h.size * 0.9;
+          const ax = h.x - halfBase, ay = h.y;
+          const bx = h.x + halfBase, by = h.y;
+          const cx = h.x, cy = tipY;
+          const spikeHitR = shipRadius * 0.85;
+
+          const hitSpikeBody = samplePoints.some(pt =>
+            hitTriangle(pt.x, pt.y, spikeHitR, ax, ay, bx, by, cx, cy)
+          );
+          if (hitSpikeBody) {
+            triggerCrash();
+            return;
+          }
+        } else if (h.type === 'gear') {
+          const coreR = h.radius * 0.72;
+          const toothR = h.radius * 1.12;
+          const toothHitR = h.radius * 0.18;
+          const rimBand = Math.max(6, coreR * 0.24);
+          const hitGear = samplePoints.some(pt => {
+            const distCore = Math.hypot(pt.x - h.x, pt.y - h.y);
+            if (Math.abs(distCore - coreR) <= rimBand + shipRadius || distCore <= coreR * 0.35 + shipRadius) {
+              return true;
+            }
+            for (let t = 0; t < h.teeth; t++) {
+              const a = state.elapsed * h.speed + (t / h.teeth) * Math.PI * 2;
+              const tx = h.x + Math.cos(a) * toothR;
+              const ty = h.y + Math.sin(a) * toothR;
+              if (distToSegment(tx, ty, h.x + Math.cos(a) * coreR, h.y + Math.sin(a) * coreR, tx, ty) &&
+                  Math.hypot(pt.x - tx, pt.y - ty) <= toothHitR + shipRadius) {
+                return true;
+              }
+              if (distToSegment(pt.x, pt.y, h.x + Math.cos(a) * coreR, h.y + Math.sin(a) * coreR, tx, ty) <= toothHitR * 0.7 + shipRadius) {
+                return true;
+              }
+            }
+            return false;
+          });
+          if (hitGear) {
+            triggerCrash();
+            return;
+          }
+        } else if (h.type === 'bar') {
+          const by = h.baseY + Math.sin(state.elapsed * h.speed + h.phase) * h.amp;
+          const halfW = h.width * 0.5;
+          const halfH = h.height * 0.5;
+          if (samplePoints.some(pt => hitBox(pt.x, pt.y, shipRadius, h.x, by, halfW, halfH))) {
+            triggerCrash();
+            return;
+          }
+        } else if (h.type === 'laser') {
+          const cycle = ((state.elapsed + h.phase) % h.period) / h.period;
+          if (cycle < h.duty) {
+            const halfW = h.width * 0.5;
+            const halfH = h.height * 0.5;
+            if (samplePoints.some(pt => hitBox(pt.x, pt.y, shipRadius, h.x, h.y, halfW, halfH))) {
+              triggerCrash();
+              return;
+            }
+          }
+        } else if (h.type === 'saw') {
+          const ang = state.elapsed * h.speed + h.phase;
+          const ox = h.x + Math.cos(ang) * h.orbitR;
+          const oy = h.baseY + Math.sin(ang) * h.orbitR;
+          const hitR = h.radius * 1.15 + shipRadius;
+          const hitSaw =
+            samplePoints.some(pt => Math.hypot(pt.x - ox, pt.y - oy) <= hitR) ||
+            distToSegment(ox, oy, prevShipX, prevShipY, shipX, state.shipY) <= hitR;
+          if (hitSaw) {
+            triggerCrash();
+            return;
+          }
+        }
+      }
+
+      state.trail.push({ x: state.distance, y: state.shipY });
+      if (state.trail.length > 65) state.trail.shift();
+
+      if (!isEndless && state.distance >= lvl.length) {
+        state.phase = 'complete';
+        audio.playComplete();
+        const firstClear = !saveData.completed[lvl.id];
+        saveData.completed[lvl.id] = true;
+        saveData.bestPct[lvl.id] = 100;
+        const baseReward = state.mode === 'race' ? 25 : (firstClear ? 40 : 12);
+        const reward = Math.round(baseReward * state.combo);
+        saveData.coins = (saveData.coins || 0) + reward;
+        let rankLabel = '';
+        if (state.mode === 'race') {
+          const prevBest = saveData.bestTime[lvl.id];
+          if (prevBest === undefined || state.elapsed < prevBest) saveData.bestTime[lvl.id] = state.elapsed;
+          const parTime = lvl.length / lvl.speed;
+          const ratio = state.elapsed / Math.max(0.1, parTime);
+          rankLabel = ratio <= 0.92 ? ' • Rank S' : ratio <= 1.02 ? ' • Rank A' : ratio <= 1.15 ? ' • Rank B' : ' • Rank C';
+        } else if (state.mode === 'classic' && lvl.levelIndexInWorld + 1 < (lvl.levelCountInWorld || LEVELS_PER_WORLD)) {
+          saveData.unlockedLevel[lvl.worldIndex] = Math.max(
+            saveData.unlockedLevel[lvl.worldIndex] || 0,
+            lvl.levelIndexInWorld + 1
+          );
+        }
+        persistSave();
+        document.getElementById('completeTitle').textContent = `${world.name} • ${lvl.name}`;
+        document.getElementById('completeStats').textContent = state.mode === 'race'
+          ? `Time ${state.elapsed.toFixed(2)}s${rankLabel} • +${reward} coins`
+          : `Level ${lvl.levelNumber}/${lvl.levelCountInWorld || LEVELS_PER_WORLD} Cleared • +${reward} coins`;
+        document.getElementById('overlayComplete').classList.remove('hidden');
+        document.getElementById('overlayComplete').classList.add('flex');
+        updateHud();
+      }
+    }
+
+    function spawnCrashBurst(x, y, color) {
+      for (let i = 0; i < 26; i++) {
+        const ang = (Math.PI * 2 * i) / 26 + (Math.random() - 0.5) * 0.35;
+        const spd = 90 + Math.random() * 280;
+        const life = 0.35 + Math.random() * 0.35;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life,
+          maxLife: life,
+          color
+        });
+      }
+    }
+
+    function triggerCrash() {
+      state.phase = 'crashed';
+      state.combo = 1;
+      state.shake = 14;
+      audio.playCrash();
+      const skin = SKINS.find(s => s.id === saveData.skinId) || SKINS[0];
+      spawnCrashBurst(140 * scaleX, state.shipY * scaleY, skin.color);
+      const lvl = getCurrentLevel();
+      const pct = state.mode === 'endless' ? 0 : Math.floor((state.distance / lvl.length) * 100);
+      if (state.mode !== 'endless') {
+        saveData.bestPct[lvl.id] = Math.max(saveData.bestPct[lvl.id] || 0, pct);
+      } else {
+        const earned = Math.floor(state.distance / 500);
+        if (earned > 0) saveData.coins = (saveData.coins || 0) + earned;
+      }
+      persistSave();
+      updateHud();
+      document.getElementById('crashTitle').textContent = state.mode === 'endless' ? 'Endless Run' : lvl.name;
+      document.getElementById('crashStats').textContent = state.mode === 'endless'
+        ? `Distance ${Math.floor(state.distance / 25)}m`
+        : `Reached ${pct}%`;
+      document.getElementById('overlayCrash').classList.remove('hidden');
+      document.getElementById('overlayCrash').classList.add('flex');
+    }
+
+    function resetRun(incrementAttempt = true) {
+      if (incrementAttempt) {
+        state.attempt += 1;
+        state.combo = Math.min(4, 1 + Math.floor(state.attempt / 4));
+      } else {
+        state.combo = 1;
+      }
+      state.distance = 0;
+      state.elapsed = 0;
+      state.shipY = 360;
+      state.shipVy = 0;
+      state.shake = 0;
+      state.trail = [];
+      state.particles = [];
+      state.endlessNodes = [{ x: 0, top: 130, bottom: 590 }];
+      state.endlessHazards = [];
+      state.endlessGenX = 0;
+      ['overlayPause', 'overlayCrash', 'overlayComplete'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      updateHud();
+    }
+
+    function startGame(mode = state.mode, levelIndex = state.levelIndex) {
+      state.mode = mode;
+      const clamped = Math.max(0, Math.min(LEVELS.length - 1, levelIndex));
+      const targetLvl = LEVELS[clamped];
+      if (mode === 'classic' && WORLDS[targetLvl.worldIndex]?.isSpecial && !saveData.specialUnlocked) {
+        state.levelIndex = 0;
+        showToast(`Unlock Special World for ${SPECIAL_WORLD_COST} coins in Sector Select`);
+      } else {
+        state.levelIndex = clamped;
+      }
+      state.worldIndex = getCurrentLevel().worldIndex;
+      state.attempt = 1;
+      resetRun(false);
+      document.getElementById('overlayStart').classList.add('hidden');
+      document.getElementById('modalLevels').classList.add('hidden');
+      document.getElementById('modalLevels').classList.remove('flex');
+      document.getElementById('modalSkins').classList.add('hidden');
+      document.getElementById('modalSkins').classList.remove('flex');
+      state.phase = 'playing';
+      syncModeButtons();
+      audio.ensureContext();
+    }
+
+    function openLevelModal() {
+      const container = document.getElementById('levelListContainer');
+      const tabsContainer = document.getElementById('worldTabsContainer');
+      container.innerHTML = '';
+      tabsContainer.innerHTML = '';
+      tabsContainer.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2';
+      const activeWorldIdx = getCurrentLevel().worldIndex;
+      WORLDS.forEach((world, wIdx) => {
+        const totalInWorld = world.isSpecial ? SPECIAL_LEVELS_COUNT : LEVELS_PER_WORLD;
+        const cleared = LEVELS.filter(l => l.worldIndex === wIdx && saveData.completed[l.id]).length;
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = wIdx === activeWorldIdx
+          ? 'rounded-xl border border-fuchsia-400 bg-fuchsia-500/15 px-3 py-2 text-left'
+          : 'rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left';
+        const subText = world.isSpecial && !saveData.specialUnlocked
+          ? `Locked • ${SPECIAL_WORLD_COST} coins`
+          : `${cleared}/${totalInWorld} cleared`;
+        tab.innerHTML = `<div class="text-xs font-bold text-white">${world.name}</div><div class="text-[11px] text-slate-400">${subText}</div>`;
+        tab.addEventListener('click', () => {
+          state.levelIndex = getWorldStartIndex(wIdx) + (saveData.unlockedLevel[wIdx] || 0);
+          openLevelModal();
+        });
+        tabsContainer.appendChild(tab);
+      });
+
+      const activeWorld = WORLDS[activeWorldIdx];
+      if (activeWorld && activeWorld.isSpecial && !saveData.specialUnlocked) {
+        const canAfford = (saveData.coins || 0) >= SPECIAL_WORLD_COST;
+        const banner = document.createElement('div');
+        banner.className = 'rounded-2xl border border-fuchsia-500/50 bg-fuchsia-950/35 p-4 flex items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div>
+            <div class="text-sm font-bold text-fuchsia-200">Special World: Void Abyss (10 Dark Levels)</div>
+            <div class="text-xs text-slate-300">Pitch-black void with tight hazards. Pay ${SPECIAL_WORLD_COST} coins to unlock all 10 levels in row.</div>
+          </div>
+          <button id="btnBuySpecialWorld" type="button" class="shrink-0 rounded-xl px-4 py-2 text-xs font-display font-bold uppercase ${canAfford ? 'bg-fuchsia-400 text-slate-950 hover:bg-fuchsia-300' : 'bg-slate-800 text-slate-400 cursor-not-allowed'}">
+            Buy (${SPECIAL_WORLD_COST})
+          </button>
+        `;
+        container.appendChild(banner);
+        const buyBtn = banner.querySelector('#btnBuySpecialWorld');
+        buyBtn.addEventListener('click', () => {
+          if ((saveData.coins || 0) >= SPECIAL_WORLD_COST) {
+            saveData.coins -= SPECIAL_WORLD_COST;
+            saveData.specialUnlocked = true;
+            persistSave();
+            updateHud();
+            showToast('Unlocked Special World: Void Abyss!');
+            openLevelModal();
+          } else {
+            showToast(`Need ${SPECIAL_WORLD_COST - (saveData.coins || 0)} more coins`);
+          }
+        });
+      }
+
+      LEVELS.filter(l => l.worldIndex === activeWorldIdx).forEach(lvl => {
+        const idx = LEVELS.indexOf(lvl);
+        const unlocked = isLevelUnlocked(lvl);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.disabled = !unlocked;
+        row.className = unlocked
+          ? 'w-full text-left rounded-xl border border-slate-700 bg-slate-900/80 hover:border-cyan-400 p-3 flex items-center justify-between'
+          : 'w-full text-left rounded-xl border border-slate-800 bg-slate-950/60 opacity-55 cursor-not-allowed p-3 flex items-center justify-between';
+        row.innerHTML = `<div><div class="text-sm font-bold text-white">${lvl.name}</div><div class="text-xs text-slate-400">${saveData.completed[lvl.id] ? 'Cleared' : (saveData.bestPct[lvl.id] || 0) + '%'}</div></div><span class="text-xs font-semibold text-cyan-300">${unlocked ? 'Launch' : 'Locked'}</span>`;
+        if (unlocked) row.addEventListener('click', () => startGame(state.mode === 'endless' ? 'classic' : state.mode, idx));
+        container.appendChild(row);
+      });
+      document.getElementById('modalLevels').classList.remove('hidden');
+      document.getElementById('modalLevels').classList.add('flex');
+    }
+
+    function openSkinsModal() {
+      const container = document.getElementById('skinListContainer');
+      const shopCoins = document.getElementById('shopCoins');
+      if (shopCoins) shopCoins.textContent = `${saveData.coins || 0}`;
+      container.innerHTML = '';
+      SKINS.forEach(skin => {
+        const owned = (saveData.ownedSkins || ['classic']).includes(skin.id);
+        const equipped = saveData.skinId === skin.id;
+        const canAfford = (saveData.coins || 0) >= skin.price;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = equipped
+          ? 'w-full rounded-xl border border-cyan-400 bg-cyan-500/15 p-3 flex items-center justify-between gap-3'
+          : 'w-full rounded-xl border border-slate-800 bg-slate-900/80 hover:border-slate-600 p-3 flex items-center justify-between gap-3';
+        const statusText = equipped
+          ? 'Equipped'
+          : owned
+            ? 'Equip'
+            : `Buy • ${skin.price} coins`;
+        const statusColor = equipped
+          ? 'text-cyan-300'
+          : owned
+            ? 'text-emerald-300'
+            : (canAfford ? 'text-amber-300' : 'text-rose-400');
+        btn.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="h-5 w-5 rounded-full shrink-0" style="background:${skin.color}"></span>
+            <span class="text-sm font-semibold text-white">${skin.name}</span>
+          </div>
+          <span class="text-xs font-mono font-bold ${statusColor}">${statusText}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (owned) {
+            saveData.skinId = skin.id;
+            persistSave();
+            showToast(`Equipped ${skin.name}`);
+            openSkinsModal();
+          } else if (canAfford) {
+            saveData.coins -= skin.price;
+            saveData.ownedSkins = [...(saveData.ownedSkins || ['classic']), skin.id];
+            saveData.skinId = skin.id;
+            persistSave();
+            updateHud();
+            showToast(`Unlocked ${skin.name}!`);
+            openSkinsModal();
+          } else {
+            showToast(`Need ${skin.price - (saveData.coins || 0)} more coins`);
+          }
+        });
+        container.appendChild(btn);
+      });
+      document.getElementById('modalSkins').classList.remove('hidden');
+      document.getElementById('modalSkins').classList.add('flex');
+    }
+
+    // Input & UI bindings
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        state.holding = true;
+        if (state.phase === 'crashed') {
+          resetRun(true);
+          state.phase = 'playing';
+        }
+      } else if (e.code === 'KeyR') {
+        resetRun(true);
+        state.phase = 'playing';
+      } else if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (state.phase === 'playing') {
+          state.phase = 'paused';
+          document.getElementById('overlayPause').classList.remove('hidden');
+          document.getElementById('overlayPause').classList.add('flex');
+        } else if (state.phase === 'paused') {
+          state.phase = 'playing';
+          document.getElementById('overlayPause').classList.add('hidden');
+          document.getElementById('overlayPause').classList.remove('flex');
+        }
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space' || e.code === 'ArrowUp') state.holding = false;
+    });
+    canvas.addEventListener('pointerdown', () => { state.holding = true; audio.ensureContext(); });
+    window.addEventListener('pointerup', () => { state.holding = false; });
+
+    document.getElementById('hudModeRace').addEventListener('click', () => startGame('race', state.levelIndex));
+    document.getElementById('hudModeClassic').addEventListener('click', () => startGame('classic', state.levelIndex));
+    document.getElementById('hudModeEndless').addEventListener('click', () => startGame('endless', state.levelIndex));
+    document.getElementById('startModeRace').addEventListener('click', () => { state.mode = 'race'; syncModeButtons(); });
+    document.getElementById('startModeClassic').addEventListener('click', () => { state.mode = 'classic'; syncModeButtons(); });
+    document.getElementById('startModeEndless').addEventListener('click', () => { state.mode = 'endless'; syncModeButtons(); });
+    document.getElementById('btnPlay').addEventListener('click', () => startGame(state.mode, state.levelIndex));
+    document.getElementById('btnStartSkins').addEventListener('click', openSkinsModal);
+    document.getElementById('btnStartLevels').addEventListener('click', openLevelModal);
+    document.getElementById('btnLevels').addEventListener('click', openLevelModal);
+    document.getElementById('btnCloseLevels').addEventListener('click', () => {
+      document.getElementById('modalLevels').classList.add('hidden');
+      document.getElementById('modalLevels').classList.remove('flex');
+    });
+    document.getElementById('btnSkins').addEventListener('click', openSkinsModal);
+    document.getElementById('btnCloseSkins').addEventListener('click', () => {
+      document.getElementById('modalSkins').classList.add('hidden');
+      document.getElementById('modalSkins').classList.remove('flex');
+    });
+    document.getElementById('btnMute').addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      saveData.muted = audio.muted;
+      persistSave();
+      showToast(audio.muted ? 'SFX Muted' : 'SFX Enabled');
+    });
+    document.getElementById('btnPause').addEventListener('click', () => {
+      if (state.phase === 'playing') {
+        state.phase = 'paused';
+        document.getElementById('overlayPause').classList.remove('hidden');
+        document.getElementById('overlayPause').classList.add('flex');
+      }
+    });
+    document.getElementById('btnResume').addEventListener('click', () => {
+      state.phase = 'playing';
+      document.getElementById('overlayPause').classList.add('hidden');
+      document.getElementById('overlayPause').classList.remove('flex');
+    });
+    document.getElementById('btnRestartPause').addEventListener('click', () => { resetRun(true); state.phase = 'playing'; });
+    document.getElementById('btnMenuPause').addEventListener('click', () => {
+      resetRun(false);
+      state.phase = 'start';
+      document.getElementById('overlayStart').classList.remove('hidden');
+    });
+    document.getElementById('btnRetry').addEventListener('click', () => { resetRun(true); state.phase = 'playing'; });
+    document.getElementById('btnCrashLevels').addEventListener('click', openLevelModal);
+    document.getElementById('btnNextLevel').addEventListener('click', () => {
+      const lvl = getCurrentLevel();
+      const count = lvl.levelCountInWorld || LEVELS_PER_WORLD;
+      if (lvl.levelIndexInWorld < count - 1) startGame(state.mode, state.levelIndex + 1);
+      else if (lvl.worldIndex < WORLDS.length - 1) startGame(state.mode, getWorldStartIndex(lvl.worldIndex + 1));
+      else startGame('endless', state.levelIndex);
+    });
+    document.getElementById('btnReplayComplete').addEventListener('click', () => startGame(state.mode, state.levelIndex));
+
+    function render() {
+      const isEndless = state.mode === 'endless';
+      const lvl = getCurrentLevel();
+      const world = getCurrentWorld();
+      const isDarkVoid = !isEndless && Boolean(world.isSpecial);
+
+      if (!bgGradient || render._wasVoid !== isDarkVoid) {
+        bgGradient = ctx.createLinearGradient(0, 0, 0, viewHeight);
+        if (isDarkVoid) {
+          bgGradient.addColorStop(0, '#010104');
+          bgGradient.addColorStop(1, '#090314');
+        } else {
+          bgGradient.addColorStop(0, '#050816');
+          bgGradient.addColorStop(1, '#0d132b');
+        }
+        render._wasVoid = isDarkVoid;
+      }
+      ctx.fillStyle = bgGradient;
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      // Subtle starfield grid (batched into a single path)
+      const gridStep = Math.max(40, 80 * scaleX);
+      const offset = -((state.distance * 0.35 * scaleX) % gridStep);
+      ctx.beginPath();
+      for (let x = offset; x < viewWidth; x += gridStep) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, viewHeight);
+      }
+      ctx.strokeStyle = isDarkVoid ? 'rgba(192, 132, 252, 0.03)' : 'rgba(148, 163, 184, 0.06)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const allNodes = isEndless ? state.endlessNodes : lvl.nodes;
+      const minX = state.distance - 500;
+      const maxX = state.distance + 1280 / Math.max(0.35, scaleX) + 500;
+
+      // Corridor fill & rails without allocating a new array every frame
+      let firstNodeIdx = -1;
+      let lastNodeIdx = -1;
+      for (let i = 0; i < allNodes.length; i++) {
+        const nx = allNodes[i].x;
+        if (nx >= minX && nx <= maxX) {
+          if (firstNodeIdx === -1) firstNodeIdx = i;
+          lastNodeIdx = i;
+        } else if (nx > maxX && lastNodeIdx !== -1) {
+          break;
+        }
+      }
+
+      if (firstNodeIdx !== -1 && lastNodeIdx > firstNodeIdx) {
+        ctx.beginPath();
+        for (let i = firstNodeIdx; i <= lastNodeIdx; i++) {
+          const n = allNodes[i];
+          const sx = worldToScreenX(n.x);
+          const y = n.top * scaleY;
+          if (i === firstNodeIdx) ctx.moveTo(sx, y);
+          else ctx.lineTo(sx, y);
+        }
+        for (let i = lastNodeIdx; i >= firstNodeIdx; i--) {
+          const n = allNodes[i];
+          ctx.lineTo(worldToScreenX(n.x), n.bottom * scaleY);
+        }
+        ctx.closePath();
+        ctx.fillStyle = isEndless ? 'rgba(232, 121, 249, 0.07)' : 'rgba(34, 211, 238, 0.06)';
+        ctx.fill();
+
+        const drawRail = (selector, isFloor) => {
+          ctx.beginPath();
+          for (let i = firstNodeIdx; i <= lastNodeIdx; i++) {
+            const n = allNodes[i];
+            const sx = worldToScreenX(n.x);
+            const y = selector(n) * scaleY;
+            if (i === firstNodeIdx) ctx.moveTo(sx, y);
+            else ctx.lineTo(sx, y);
+          }
+          const isLava = !isEndless && isFloor && getCurrentWorld().lavaFloor;
+          const strokeCol = isEndless ? '#e879f9' : (isLava ? '#ff4500' : lvl.accent);
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = isLava ? 7 : 3.5;
+          ctx.stroke();
+        };
+        drawRail(n => n.top, false);
+        drawRail(n => n.bottom, true);
+      }
+
+      // Hazards
+      const hazards = isEndless ? state.endlessHazards : lvl.hazards;
+      for (let i = 0; i < hazards.length; i++) {
+        const h = hazards[i];
+        if (h.x < minX - 120 || h.x > maxX + 120) continue;
+        const sx = worldToScreenX(h.x);
+        if (sx < -120 || sx > viewWidth + 120) continue;
+        if (h.type === 'spike') {
+          const sy = h.y * scaleY;
+          const s = h.size * scaleY;
+          const tipY = h.dir === 'down' ? sy + s * 0.9 : sy - s * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(sx - s * 0.5 * scaleX, sy);
+          ctx.lineTo(sx + s * 0.5 * scaleX, sy);
+          ctx.lineTo(sx, tipY);
+          ctx.closePath();
+          ctx.fillStyle = '#fb7185';
+          ctx.fill();
+        } else if (h.type === 'gear') {
+          const sy = h.y * scaleY;
+          const coreR = h.radius * 0.72 * scaleY;
+          const toothR = h.radius * 1.12 * scaleY;
+          const toothHitR = h.radius * 0.16 * scaleY;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(state.elapsed * h.speed);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = Math.max(2, coreR * 0.22);
+          ctx.beginPath();
+          ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let t = 0; t < h.teeth; t++) {
+            const a = (t / h.teeth) * Math.PI * 2;
+            const tx = Math.cos(a) * toothR;
+            const ty = Math.sin(a) * toothR;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * coreR, Math.sin(a) * coreR);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(tx, ty, toothHitR, 0, Math.PI * 2);
+            ctx.fillStyle = '#facc15';
+            ctx.fill();
+          }
+          ctx.restore();
+        } else if (h.type === 'bar') {
+          const by = (h.baseY + Math.sin(state.elapsed * h.speed + h.phase) * h.amp) * scaleY;
+          const w = h.width * scaleX;
+          const hh = h.height * scaleY;
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(sx - w * 0.5, by - hh * 0.5, w, hh);
+        } else if (h.type === 'laser') {
+          const cycle = ((state.elapsed + h.phase) % h.period) / h.period;
+          const active = cycle < h.duty;
+          const warning = !active && cycle > h.duty - 0.16;
+          const sy = h.y * scaleY;
+          const w = h.width * scaleX;
+          const hh = h.height * scaleY;
+          ctx.fillStyle = active
+            ? 'rgba(244, 63, 94, 0.9)'
+            : warning
+              ? 'rgba(251, 191, 36, 0.42)'
+              : 'rgba(244, 63, 94, 0.14)';
+          ctx.fillRect(sx - w * 0.5, sy - hh * 0.5, w, hh);
+        } else if (h.type === 'saw') {
+          const ang = state.elapsed * h.speed + h.phase;
+          const ox = worldToScreenX(h.x + Math.cos(ang) * h.orbitR);
+          const oy = (h.baseY + Math.sin(ang) * h.orbitR) * scaleY;
+          const hitR = h.radius * scaleY;
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(state.elapsed * 7);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(0, 0, hitR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2;
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * hitR * 1.15, Math.sin(a) * hitR * 1.15);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Finish line in Classic/Race
+      if (!isEndless) {
+        const fx = worldToScreenX(lvl.length);
+        if (fx > -40 && fx < viewWidth + 40) {
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([10, 8]);
+          ctx.beginPath();
+          ctx.moveTo(fx, 0);
+          ctx.lineTo(fx, viewHeight);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // Trail
+      const skin = SKINS.find(s => s.id === saveData.skinId) || SKINS[0];
+      if (state.trail.length > 1) {
+        ctx.beginPath();
+        state.trail.forEach((pt, idx) => {
+          const tx = worldToScreenX(pt.x);
+          const ty = pt.y * scaleY;
+          if (idx === 0) ctx.moveTo(tx, ty);
+          else ctx.lineTo(tx, ty);
+        });
+        ctx.strokeStyle = skin.color;
+        ctx.lineWidth = 3.5 * scaleY;
+        ctx.stroke();
+      }
+
+      // Player ship
+      if (state.phase !== 'crashed') {
+        const px = 140 * scaleX;
+        const py = state.shipY * scaleY;
+        const angle = Math.max(-0.65, Math.min(0.65, state.shipVy / 650));
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(18 * scaleX, 0);
+        ctx.lineTo(-14 * scaleX, -11 * scaleY);
+        ctx.lineTo(-8 * scaleX, 0);
+        ctx.lineTo(-14 * scaleX, 11 * scaleY);
+        ctx.closePath();
+        ctx.fillStyle = skin.color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * (1 / 60);
+        p.y += p.vy * (1 / 60);
+        p.life -= 1 / 60;
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Subtle screen shake decay
+      if (state.shake > 0.2) {
+        canvas.style.transform = `translate(${((Math.random() - 0.5) * state.shake).toFixed(1)}px, ${((Math.random() - 0.5) * state.shake).toFixed(1)}px)`;
+        state.shake *= 0.86;
+      } else if (canvas.style.transform) {
+        canvas.style.transform = '';
+      }
+
+      // Dark vignette spotlight around the player ship in Special World
+      if (isDarkVoid) {
+        const px = 140 * scaleX;
+        const py = state.shipY * scaleY;
+        const radius = Math.max(viewWidth, viewHeight) * 0.42;
+        const mask = ctx.createRadialGradient(px, py, 55 * scaleX, px, py, radius);
+        mask.addColorStop(0, 'rgba(1, 1, 4, 0)');
+        mask.addColorStop(0.55, 'rgba(1, 1, 4, 0.72)');
+        mask.addColorStop(1, 'rgba(1, 1, 4, 0.96)');
+        ctx.fillStyle = mask;
+        ctx.fillRect(0, 0, viewWidth, viewHeight);
+      }
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      updatePhysics(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    syncModeButtons();
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
