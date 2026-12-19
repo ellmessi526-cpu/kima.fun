@@ -1,217 +1,126 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MY ARCADE</title>
+<title>Kimas Arcade</title>
 
 <style>
 * {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
 body {
-  font-family: Arial, sans-serif;
-  background: #101116;
-  color: white;
+    font-family: Arial, sans-serif;
+    background: #101116;
+    color: white;
 }
 
 header {
-  height: 72px;
-  background: #191a22;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 6%;
-  border-bottom: 1px solid #292a35;
-  position: sticky;
-  top: 0;
-  z-index: 10;
+    padding: 28px 8%;
+    background: #181923;
+    border-bottom: 2px solid #8b5cf6;
 }
 
 .logo {
-  font-size: 25px;
-  font-weight: 900;
-  color: #9b7cff;
-}
-
-nav {
-  display: flex;
-  gap: 25px;
-}
-
-nav a {
-  color: #c5c5d0;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: bold;
-}
-
-nav a:hover {
-  color: #9b7cff;
+    font-size: 30px;
+    font-weight: bold;
+    color: #a78bfa;
 }
 
 .hero {
-  padding: 65px 6% 45px;
-  background:
-    radial-gradient(ellipse at top right, #38246d, transparent 55%),
-    #151620;
+    text-align: center;
+    padding: 65px 20px;
 }
 
 .hero h1 {
-  font-size: clamp(35px, 6vw, 58px);
-  margin-bottom: 14px;
-}
-
-.hero h1 span {
-  color: #9b7cff;
+    font-size: 48px;
+    margin-bottom: 15px;
 }
 
 .hero p {
-  color: #aaaaba;
-  margin-bottom: 28px;
+    color: #aaa;
+    font-size: 18px;
 }
 
-.search {
-  width: 100%;
-  max-width: 520px;
-  padding: 16px 20px;
-  border-radius: 12px;
-  border: 1px solid #383849;
-  background: #22232e;
-  color: white;
-  font-size: 15px;
+.games {
+    padding: 30px 8%;
 }
 
-main {
-  padding: 35px 6%;
+.games h2 {
+    margin-bottom: 25px;
+    font-size: 28px;
 }
 
-.section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 22px;
-}
-
-.section-heading span {
-  color: #9b7cff;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 38px;
-}
-
-.category {
-  background: #22232e;
-  border: 1px solid #353644;
-  color: #d5d5df;
-  padding: 11px 17px;
-  border-radius: 9px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.category:hover,
-.category.active {
-  background: #7655ed;
-  color: white;
-  border-color: #7655ed;
-}
-
-.games-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 22px;
+.game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 22px;
 }
 
 .game-card {
-  background: #1c1d27;
-  border: 1px solid #30313d;
-  border-radius: 13px;
-  overflow: hidden;
-  transition: 0.2s;
+    background: #1c1d29;
+    border: 1px solid #343546;
+    border-radius: 15px;
+    padding: 25px;
+    transition: 0.2s;
 }
 
 .game-card:hover {
-  transform: translateY(-5px);
-  border-color: #8062f5;
+    transform: translateY(-5px);
+    border-color: #8b5cf6;
 }
 
 .game-image {
-  height: 145px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 48px;
-  background: linear-gradient(135deg, #29283d, #202b40);
+    height: 140px;
+    background: linear-gradient(135deg, #7c3aed, #312e81);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    margin-bottom: 18px;
 }
 
-.game-info {
-  padding: 17px;
+.game-card h3 {
+    margin-bottom: 10px;
 }
 
-.game-info h3 {
-  font-size: 16px;
-  margin-bottom: 7px;
-}
-
-.game-info p {
-  color: #9b83ff;
-  font-size: 13px;
+.game-card p {
+    color: #aaa;
+    margin-bottom: 20px;
+    min-height: 38px;
 }
 
 .play-button {
-  display: inline-block;
-  margin-top: 14px;
-  padding: 9px 20px;
-  background: #7655ed;
-  color: white;
-  border-radius: 7px;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: bold;
-  cursor: pointer;
-  border: none;
+    display: inline-block;
+    text-decoration: none;
+    background: #8b5cf6;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-weight: bold;
 }
 
 .play-button:hover {
-  background: #9278ff;
+    background: #7c3aed;
+}
+
+.coming-soon {
+    background: #383849;
+    color: #aaa;
+    cursor: default;
 }
 
 footer {
-  margin-top: 55px;
-  padding: 30px;
-  background: #191a22;
-  border-top: 1px solid #292a35;
-  color: #888899;
-  text-align: center;
-}
-
-@media (max-width: 600px) {
-  header {
-    padding: 0 4%;
-  }
-
-  nav {
-    gap: 12px;
-  }
-
-  nav a {
-    font-size: 12px;
-  }
-
-  .hero {
-    padding-top: 45px;
-  }
+    text-align: center;
+    padding: 35px;
+    color: #777;
+    margin-top: 50px;
 }
 </style>
 </head>
@@ -219,127 +128,58 @@ footer {
 <body>
 
 <header>
-  <div class="logo">MY ARCADE</div>
-  <nav>
-    <a href="#">Home</a>
-    <a href="#games">Games</a>
-    <a href="#categories">Categories</a>
-  </nav>
+    <div class="logo">KIMAS ARCADE</div>
 </header>
 
 <section class="hero">
-  <h1>PLAY. <span>EXPLORE.</span> REPEAT.</h1>
-  <p>Your next favorite game is waiting for you.</p>
-  <input class="search" id="gameSearch"
-    placeholder="Search games..." type="text">
+    <h1>Welcome to Kimas Arcade</h1>
+    <p>Play games. Have fun. Discover new adventures.</p>
 </section>
 
-<main>
+<section class="games">
+    <h2>My Games</h2>
 
-<section id="categories">
-  <div class="section-heading">
-    <h2>Explore Categories</h2>
-    <span>FIND YOUR FAVORITE</span>
-  </div>
+    <div class="game-grid">
 
-  <div class="categories">
-    <button class="category active" data-category="All">All Games</button>
-    <button class="category" data-category="Action">Action</button>
-    <button class="category" data-category="Adventure">Adventure</button>
-    <button class="category" data-category="Racing">Racing</button>
-    <button class="category" data-category="Puzzle">Puzzle</button>
-    <button class="category" data-category="Sports">Sports</button>
-  </div>
+        <div class="game-card">
+            <div class="game-image">🌊</div>
+            <h3>Avatar: Four Elements Mastery</h3>
+            <p>Master the four elements and begin your adventure!</p>
+
+            <a class="play-button"
+               href="avatar_four_elements_mastery.html">
+               PLAY NOW →
+            </a>
+        </div>
+
+        <div class="game-card">
+            <div class="game-image">⚔️</div>
+            <h3>Anime Fighting Game</h3>
+            <p>Coming soon!</p>
+            <span class="play-button coming-soon">COMING SOON</span>
+        </div>
+
+        <div class="game-card">
+            <div class="game-image">🏴‍☠️</div>
+            <h3>Pirate Adventure</h3>
+            <p>Coming soon!</p>
+            <span class="play-button coming-soon">COMING SOON</span>
+        </div>
+
+        <div class="game-card">
+            <div class="game-image">🏎️</div>
+            <h3>Speed Racing</h3>
+            <p>Coming soon!</p>
+            <span class="play-button coming-soon">COMING SOON</span>
+        </div>
+
+    </div>
 </section>
-
-<section id="games">
-  <div class="section-heading">
-    <h2>All Games</h2>
-    <span>YOUR GAME COLLECTION</span>
-  </div>
-
-  <div class="games-grid">
-
-    <div class="game-card" data-category="Action">
-      <div class="game-image">⚔️</div>
-      <div class="game-info">
-        <h3>Anime Fighting</h3>
-        <p>Action</p>
-        <button class="play-button">Play</button>
-      </div>
-    </div>
-
-    <div class="game-card" data-category="Adventure">
-      <div class="game-image">🏴‍☠️</div>
-      <div class="game-info">
-        <h3>Pirate Adventure</h3>
-        <p>Adventure</p>
-        <button class="play-button">Play</button>
-      </div>
-    </div>
-
-    <div class="game-card" data-category="Racing">
-      <div class="game-image">🏎️</div>
-      <div class="game-info">
-        <h3>Speed Racing</h3>
-        <p>Racing</p>
-        <button class="play-button">Play</button>
-      </div>
-    </div>
-
-    <div class="game-card" data-category="Puzzle">
-      <div class="game-image">🧩</div>
-      <div class="game-info">
-        <h3>Brain Puzzle</h3>
-        <p>Puzzle</p>
-        <button class="play-button">Play</button>
-      </div>
-    </div>
-
-  </div>
-</section>
-
-</main>
 
 <footer>
-  © 2026 MY ARCADE. All rights reserved.
+    © 2026 Kimas Arcade
 </footer>
-
-<script>
-const search = document.getElementById("gameSearch");
-const cards = document.querySelectorAll(".game-card");
-const categoryButtons = document.querySelectorAll(".category");
-
-let selectedCategory = "All";
-
-function filterGames() {
-  const query = search.value.toLowerCase();
-
-  cards.forEach(card => {
-    const matchesSearch =
-      card.textContent.toLowerCase().includes(query);
-
-    const matchesCategory =
-      selectedCategory === "All" ||
-      card.dataset.category === selectedCategory;
-
-    card.style.display =
-      matchesSearch && matchesCategory ? "" : "none";
-  });
-}
-
-search.addEventListener("input", filterGames);
-
-categoryButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    categoryButtons.forEach(b => b.classList.remove("active"));
-    button.classList.add("active");
-
-    selectedCategory = button.dataset.category;
-    filterGames();
-  });
-});
-</script>
 
 </body>
 </html>
+
