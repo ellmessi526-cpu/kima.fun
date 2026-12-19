@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pigeon Empire: Crumbs to Mansion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: rgba(250, 244, 232, 0.88);
+      --paper-solid: #faf4e8;
+      --paper-dark: #ebe0c8;
+      --ink: #1b1918;
+      --muted: #5d544c;
+      --emerald: #1f7a5c;
+      --terracotta: #c84b31;
+      --gold: #d49b1a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #1a1817;
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .font-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    .font-mono-hud {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .glass-pill {
+      background: var(--paper);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(27, 25, 24, 0.85);
+      box-shadow: 0 6px 18px rgba(27, 25, 24, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      border-radius: 999px;
+    }
+
+    .glass-panel {
+      background: var(--paper);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid rgba(27, 25, 24, 0.88);
+      box-shadow: 0 14px 36px rgba(27, 25, 24, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      border-radius: 20px;
+    }
+
+    .btn-ink {
+      border: 2px solid var(--ink);
+      box-shadow: 2.5px 2.5px 0px var(--ink);
+      border-radius: 12px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn-ink:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3.5px 3.5px 0px var(--ink);
+      filter: brightness(1.03);
+    }
+
+    .btn-ink:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
+    }
+
+    .btn-ink:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .shop-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .shop-scroll::-webkit-scrollbar-thumb {
+      background: rgba(27, 25, 24, 0.24);
+      border-radius: 999px;
+    }
+
+    #plazaCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .drawer-closed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drawer-open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="relative w-screen h-screen overflow-hidden">
+    <!-- Full-Viewport Storybook Plaza Canvas -->
+    <canvas id="plazaCanvas"></canvas>
+
+    <!-- Top Floating HUD -->
+    <header class="pointer-events-none fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+      <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+        <div class="glass-pill px-3.5 py-1.5 flex items-center gap-2.5">
+          <span class="text-lg leading-none">🕊️</span>
+          <div class="leading-tight">
+            <div class="font-editorial font-black text-sm sm:text-base tracking-tight">Pigeon Empire</div>
+            <div id="estateBadge" class="font-mono-hud text-[10px] font-semibold text-[#1f7a5c]">Starter Bench</div>
+          </div>
+        </div>
+
+        <div class="glass-pill px-3 py-1.5 font-mono-hud text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <span>🪙</span>
+          <span id="coinsDisplay">0</span>
+        </div>
+
+        <div class="glass-pill px-3 py-1.5 font-mono-hud text-xs font-bold text-[#1f7a5c]">
+          +<span id="cpsDisplay">0.0</span>/s
+        </div>
+
+        <div id="comboPill" class="glass-pill px-3 py-1.5 font-mono-hud text-xs font-bold text-[#c84b31] hidden">
+          🔥 <span id="comboDisplay">x1</span>
+        </div>
+
+        <div class="glass-pill px-3 py-1.5 font-mono-hud text-xs font-bold">
+          🐦 <span id="pigeonCountDisplay">1</span>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+        <button
+          id="dashBtn"
+          type="button"
+          class="btn-ink px-3 py-1.5 bg-[#f6df96] font-mono-hud text-xs font-bold flex items-center gap-1"
+          title="Flight Dash (Shift)"
+        >
+          <span>💨 Dash</span>
+          <span id="dashCdText" class="text-[10px] opacity-80">RDY</span>
+        </button>
+
+        <button
+          id="cooBurstBtn"
+          type="button"
+          class="btn-ink px-3 py-1.5 bg-[#c84b31] text-[#faf4e8] font-mono-hud text-xs font-bold flex items-center gap-1"
+          title="Coo Burst (Spacebar)"
+        >
+          <span>📣 Coo</span>
+          <span id="burstCdText" class="text-[10px] opacity-90">RDY</span>
+        </button>
+
+        <button
+          id="toggleDrawerBtn"
+          type="button"
+          class="btn-ink px-3.5 py-1.5 bg-[#1b1918] text-[#faf4e8] font-mono-hud text-xs font-bold"
+        >
+          🛍️ Shop
+        </button>
+
+        <button id="muteBtn" type="button" class="btn-ink px-2.5 py-1.5 bg-[#faf4e8] text-xs" aria-label="Toggle Sound">🔊</button>
+        <button id="resetBtn" type="button" class="btn-ink px-2.5 py-1.5 bg-[#faf4e8] text-[#c84b31] text-xs font-bold" title="Reset Save">↺</button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div
+      id="toastBanner"
+      class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-30 glass-pill px-4 py-1.5 bg-[#1b1918]/90 text-[#faf4e8] font-mono-hud text-xs font-semibold opacity-0 transition-opacity duration-300 whitespace-nowrap"
+    >
+      Saved!
+    </div>
+
+    <!-- Collapsible Frosted-Parchment Shop & Roster Drawer -->
+    <aside
+      id="shopDrawer"
+      class="drawer-open fixed top-16 right-3 bottom-12 z-20 w-[min(92vw,370px)] glass-panel p-3.5 flex flex-col transition-all duration-300 ease-out"
+    >
+      <div class="flex items-center justify-between mb-2.5">
+        <div>
+          <div class="font-editorial font-black text-base">Flock &amp; Estate Ledger</div>
+          <div class="font-mono-hud text-[10px] text-[#5d544c]">
+            Mansion: <span id="mansionPctText">0%</span>
+          </div>
+        </div>
+        <button id="closeDrawerBtn" type="button" class="btn-ink px-2.5 py-1 bg-[#ebe0c8] font-mono-hud text-xs font-bold">✕</button>
+      </div>
+
+      <div class="w-full h-2.5 rounded-full bg-[#ebe0c8] border border-[#1b1918] overflow-hidden mb-3">
+        <div id="mansionBar" class="h-full bg-gradient-to-r from-[#1f7a5c] via-[#d49b1a] to-[#c84b31] transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 mb-3">
+        <button data-tab="pigeons" class="shop-tab btn-ink py-1.5 text-xs font-mono-hud font-bold bg-[#1b1918] text-[#faf4e8]">🐦 Flock</button>
+        <button data-tab="upgrades" class="shop-tab btn-ink py-1.5 text-xs font-mono-hud font-bold bg-[#ebe0c8] text-[#1b1918]">⚡ Upgrades</button>
+        <button data-tab="estate" class="shop-tab btn-ink py-1.5 text-xs font-mono-hud font-bold bg-[#ebe0c8] text-[#1b1918]">🏰 Estate</button>
+      </div>
+
+      <div id="shopList" class="shop-scroll space-y-2 overflow-y-auto pr-1 flex-1"></div>
+    </aside>
+
+    <!-- Bottom Compact Controls & Save Pill -->
+    <footer class="pointer-events-none fixed bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
+      <div class="glass-pill px-3.5 py-1 font-mono-hud text-[11px] text-[#5d544c] hidden sm:flex items-center gap-3">
+        <span><strong>WASD/Arrows</strong> or <strong>Click</strong>: Fly &amp; Peck</span>
+        <span><strong>Shift</strong>: Dash</span>
+        <span><strong>Space</strong>: Coo Burst</span>
+      </div>
+      <div id="saveStatus" class="glass-pill px-3 py-1 font-mono-hud text-[11px] font-semibold text-[#1f7a5c] ml-auto">
+        Auto-save active
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* ======================================================================
+       WEB AUDIO SYNTHESIZER
+       ====================================================================== */
+    const AudioEngine = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensure() {
+        if (muted) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
+        const c = ensure();
+        if (!c) return;
+        const t = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain).connect(c.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      return {
+        peck: () => tone(620, 420, 0.07, 'triangle', 0.07),
+        coin: () => {
+          tone(987.77, 1318.5, 0.09, 'sine', 0.07, 0);
+          tone(1318.5, 1760, 0.12, 'sine', 0.06, 0.055);
+        },
+        coo: () => tone(390, 520, 0.24, 'sine', 0.1, 0),
+        buy: () => {
+          tone(523.25, 659.25, 0.11, 'triangle', 0.09, 0);
+          tone(659.25, 783.99, 0.12, 'triangle', 0.09, 0.09);
+          tone(783.99, 1046.5, 0.22, 'triangle', 0.1, 0.18);
+        },
+        toggleMute: () => {
+          muted = !muted;
+          return muted;
+        },
+        isMuted: () => muted
+      };
+    })();
+
+    /* ======================================================================
+       CATALOG DEFINITIONS
+       ====================================================================== */
+    const PIGEON_TYPES = [
+      {
+        id: 'scout',
+        name: 'Bread Scout',
+        emoji: '🥖',
+        baseCost: 25,
+        cps: 1.5,
+        color: '#6b7280',
+        desc: 'Auto-collects small coins & crumbs around the plaza.'
+      },
+      {
+        id: 'intern',
+        name: 'Park Intern',
+        emoji: '📋',
+        baseCost: 140,
+        cps: 6.5,
+        color: '#475569',
+        desc: 'Medium income with brisker swoops and clipboard energy.'
+      },
+      {
+        id: 'trenchcoat',
+        name: 'Trenchcoat Pigeon',
+        emoji: '🧥',
+        baseCost: 650,
+        cps: 26,
+        color: '#334155',
+        desc: 'Pulls suspiciously big coin hauls from the shadows.'
+      },
+      {
+        id: 'cfo',
+        name: 'Pigeon CFO',
+        emoji: '💼',
+        baseCost: 2800,
+        cps: 110,
+        color: '#1f7a5c',
+        desc: 'High passive income plus a +12% flock aura per CFO.'
+      },
+      {
+        id: 'barista',
+        name: 'Barista Pigeon',
+        emoji: '🧋',
+        baseCost: 520,
+        cps: 21,
+        color: '#7c5842',
+        desc: 'Serves espresso crumbs that speed up nearby flock hauls.'
+      },
+      {
+        id: 'courier',
+        name: 'Courier Pigeon',
+        emoji: '✉️',
+        baseCost: 1350,
+        cps: 54,
+        color: '#2563eb',
+        desc: 'Zips across the plaza delivering bonus tip coins.'
+      },
+      {
+        id: 'security',
+        name: 'Security Pigeon',
+        emoji: '🕶️',
+        baseCost: 6800,
+        cps: 245,
+        color: '#1e293b',
+        desc: 'Guards the plaza stash and shakes loose extra gold.'
+      }
+    ];
+
+    const UPGRADE_DEFS = [
+      {
+        id: 'shinyBeak',
+        name: 'Shiny Beak',
+        emoji: '✨',
+        baseCost: 60,
+        scale: 1.85,
+        maxLevel: 12,
+        desc: 'Increases manual peck value (+4 base & +35% scaling).'
+      },
+      {
+        id: 'crumbMagnet',
+        name: 'Crumb Magnet',
+        emoji: '🧲',
+        baseCost: 90,
+        scale: 1.9,
+        maxLevel: 10,
+        desc: 'Expands coin & crumb pickup radius across the plaza.'
+      },
+      {
+        id: 'espressoSeeds',
+        name: 'Espresso Seeds',
+        emoji: '☕',
+        baseCost: 220,
+        scale: 2.05,
+        maxLevel: 12,
+        desc: 'Boosts global passive pigeon income by +22% per rank.'
+      }
+    ];
+
+    const ESTATE_DEFS = [
+      {
+        id: 'bench',
+        name: 'Crumb Cart & Bench',
+        cost: 0,
+        bonusCps: 0,
+        desc: 'Wrought-iron bench, flowerbeds, and a cozy cart.'
+      },
+      {
+        id: 'birdbath',
+        name: 'Brass Birdbath Pavilion',
+        cost: 500,
+        bonusCps: 12,
+        desc: 'Rippling brass fountain with garden hedges.'
+      },
+      {
+        id: 'coop',
+        name: 'Velvet Dormer Coop',
+        cost: 3200,
+        bonusCps: 55,
+        desc: 'Shingled roof, dormer windows, and smoking chimney.'
+      },
+      {
+        id: 'mansion',
+        name: 'The Grand Pigeon Mansion',
+        cost: 25000,
+        bonusCps: 260,
+        desc: 'Columns, balconies, warm lit panes, and rooftop banner.'
+      }
+    ];
+
+    const SAVE_KEY = 'pigeon_empire_save_v1';
+    const MANSION_GOAL = 25000;
+    const BURST_COOLDOWN = 10.0;
+    const DASH_COOLDOWN = 2.6;
+
+    /* ======================================================================
+       GAME STATE & JUICE
+       ====================================================================== */
+    const state = {
+      coins: 0,
+      totalEarned: 0,
+      pigeons: {
+        scout: 0,
+        intern: 0,
+        trenchcoat: 0,
+        cfo: 0,
+        barista: 0,
+        courier: 0,
+        security: 0
+      },
+      upgrades: { shinyBeak: 0, crumbMagnet: 0, espressoSeeds: 0 },
+      estateIndex: 0,
+      burstCooldown: 0,
+      burstActiveTimer: 0,
+      dashCooldown: 0,
+      dashTimer: 0,
+      dashDirX: 1,
+      dashDirY: 0,
+      comboCount: 1,
+      comboTimer: 0,
+      shakeTime: 0,
+      shakeMag: 0,
+      activeTab: 'pigeons',
+      drawerOpen: true,
+      keys: {},
+      targetPos: null,
+      player: {
+        x: 340,
+        y: 340,
+        z: 0,
+        vz: 0,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        tilt: 0,
+        flapPhase: 0,
+        bobPhase: 0,
+        blinkTimer: 2.8,
+        blinkState: 0,
+        trail: []
+      },
+      clouds: [],
+      smokePuffs: [],
+      dustMotes: [],
+      aiPigeons: [],
+      pickups: [],
+      particles: [],
+      popups: [],
+      spawnTimer: 0,
+      saveTimer: 0
+    };
+
+    /* ======================================================================
+       DOM REFS & CANVAS SETUP
+       ====================================================================== */
+    const canvas = document.getElementById('plazaCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const ui = {
+      coins: document.getElementById('coinsDisplay'),
+      cps: document.getElementById('cpsDisplay'),
+      comboPill: document.getElementById('comboPill'),
+      combo: document.getElementById('comboDisplay'),
+      pigeonCount: document.getElementById('pigeonCountDisplay'),
+      estateBadge: document.getElementById('estateBadge'),
+      mansionBar: document.getElementById('mansionBar'),
+      mansionPct: document.getElementById('mansionPctText'),
+      dashBtn: document.getElementById('dashBtn'),
+      dashCdText: document.getElementById('dashCdText'),
+      cooBurstBtn: document.getElementById('cooBurstBtn'),
+      burstCdText: document.getElementById('burstCdText'),
+      shopDrawer: document.getElementById('shopDrawer'),
+      toggleDrawerBtn: document.getElementById('toggleDrawerBtn'),
+      closeDrawerBtn: document.getElementById('closeDrawerBtn'),
+      muteBtn: document.getElementById('muteBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      shopList: document.getElementById('shopList'),
+      toast: document.getElementById('toastBanner'),
+      saveStatus: document.getElementById('saveStatus')
+    };
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+
+    function initAmbientLayers() {
+      state.clouds = Array.from({ length: 6 }, (_, i) => ({
+        x: (i / 6) * viewW + Math.random() * 140,
+        y: 44 + Math.random() * (viewH * 0.16),
+        scale: 0.75 + Math.random() * 0.65,
+        speed: 9 + Math.random() * 10
+      }));
+      state.dustMotes = Array.from({ length: 28 }, () => ({
+        x: Math.random() * viewW,
+        y: Math.random() * viewH,
+        r: 1.2 + Math.random() * 2.2,
+        phase: Math.random() * Math.PI * 2,
+        speedX: 6 + Math.random() * 12
+      }));
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = Math.max(320, window.innerWidth);
+      viewH = Math.max(260, window.innerHeight);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.player.x = Math.min(Math.max(state.player.x, 44), viewW - 44);
+      state.player.y = Math.min(Math.max(state.player.y, viewH * 0.5), viewH - 36);
+    }
+
+    function showToast(msg) {
+      ui.toast.textContent = msg;
+      ui.toast.style.opacity = '1';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        ui.toast.style.opacity = '0';
+      }, 1600);
+    }
+
+    /* ======================================================================
+       ECONOMY FORMULAS & SAVE/LOAD
+       ====================================================================== */
+    function getPigeonCost(def) {
+      const count = state.pigeons[def.id] || 0;
+      return Math.round(def.baseCost * Math.pow(1.18, count));
+    }
+
+    function getUpgradeCost(def) {
+      const lvl = state.upgrades[def.id] || 0;
+      return Math.round(def.baseCost * Math.pow(def.scale, lvl));
+    }
+
+    function getTotalPigeons() {
+      return 1 + Object.values(state.pigeons).reduce((a, b) => a + b, 0);
+    }
+
+    function getCoinsPerSecond() {
+      let base = ESTATE_DEFS[state.estateIndex].bonusCps;
+      for (const def of PIGEON_TYPES) {
+        base += (state.pigeons[def.id] || 0) * def.cps;
+      }
+      const cfoCount = state.pigeons.cfo || 0;
+      const cfoAura = 1 + cfoCount * 0.12;
+      const espressoMult = 1 + (state.upgrades.espressoSeeds || 0) * 0.22;
+      return base * cfoAura * espressoMult;
+    }
+
+    function getPeckValue() {
+      const lvl = state.upgrades.shinyBeak || 0;
+      return Math.round((3 + lvl * 4) * Math.pow(1.25, lvl));
+    }
+
+    function getPickupRadius() {
+      return 34 + (state.upgrades.crumbMagnet || 0) * 18;
+    }
+
+    function saveGame() {
+      try {
+        const payload = {
+          coins: state.coins,
+          totalEarned: state.totalEarned,
+          pigeons: state.pigeons,
+          upgrades: state.upgrades,
+          estateIndex: state.estateIndex
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        ui.saveStatus.textContent = 'Saved just now';
+      } catch (_) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.coins === 'number') state.coins = data.coins;
+        if (typeof data.totalEarned === 'number') state.totalEarned = data.totalEarned;
+        if (data.pigeons) Object.assign(state.pigeons, data.pigeons);
+        if (data.upgrades) Object.assign(state.upgrades, data.upgrades);
+        if (typeof data.estateIndex === 'number') {
+          state.estateIndex = Math.min(Math.max(data.estateIndex, 0), ESTATE_DEFS.length - 1);
+        }
+      } catch (_) {}
+    }
+
+    function syncAiPigeons() {
+      const desired = [];
+      for (const def of PIGEON_TYPES) {
+        const cnt = state.pigeons[def.id] || 0;
+        for (let i = 0; i < cnt; i++) desired.push(def);
+      }
+      // Cap rendered AI pigeons for crisp performance while keeping full economy
+      const renderCap = Math.min(desired.length, 38);
+      while (state.aiPigeons.length > renderCap) state.aiPigeons.pop();
+      while (state.aiPigeons.length < renderCap) {
+        const def = desired[state.aiPigeons.length];
+        state.aiPigeons.push({
+          type: def,
+          x: 80 + Math.random() * Math.max(120, viewW - 160),
+          y: viewH * 0.52 + Math.random() * (viewH * 0.4),
+          tx: 120 + Math.random() * Math.max(120, viewW - 240),
+          ty: viewH * 0.55 + Math.random() * (viewH * 0.35),
+          facing: 1,
+          flapPhase: Math.random() * Math.PI * 2,
+          farmTimer: 1.4 + Math.random() * 2.2
+        });
+      }
+    }
+
+    function spawnPickup(kind, x = null, y = null, value = null) {
+      const px = x ?? (44 + Math.random() * Math.max(80, viewW - 88));
+      const py = y ?? (viewH * 0.52 + Math.random() * Math.max(40, viewH * 0.4));
+      const baseVal = value ?? (kind === 'coin' ? Math.max(3, Math.round(getPeckValue() * 0.85)) : 2);
+      state.pickups.push({
+        kind,
+        x: px,
+        y: py,
+        value: baseVal,
+        bob: Math.random() * Math.PI * 2,
+        life: 18
+      });
+    }
+
+    function addPopup(x, y, text, color = '#1b1918') {
+      state.popups.push({ x, y, text, color, vy: -34, alpha: 1 });
+    }
+
+    function addBurstParticles(x, y, color, count = 8, kind = 'spark') {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const spd = 45 + Math.random() * 105;
+        state.particles.push({
+          kind,
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - (kind === 'feather' ? 35 : 15),
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 8,
+          life: 0.5 + Math.random() * 0.35,
+          color
+        });
+      }
+    }
+
+    function triggerShake(mag = 6, dur = 0.28) {
+      state.shakeMag = Math.max(state.shakeMag, mag);
+      state.shakeTime = Math.max(state.shakeTime, dur);
+    }
+
+    function triggerDash() {
+      if (state.dashCooldown > 0) return;
+      const p = state.player;
+      let dx = p.vx;
+      let dy = p.vy;
+      if (Math.hypot(dx, dy) < 10) {
+        dx = p.facing;
+        dy = -0.15;
+      }
+      const len = Math.hypot(dx, dy) || 1;
+      state.dashDirX = dx / len;
+      state.dashDirY = dy / len;
+      state.dashTimer = 0.24;
+      state.dashCooldown = DASH_COOLDOWN;
+      p.vz = 155;
+      p.facing = state.dashDirX >= 0 ? 1 : -1;
+      AudioEngine.coo();
+      addBurstParticles(p.x, p.y, '#eef5fa', 10, 'feather');
+    }
+
+    function triggerCooBurst() {
+      if (state.burstCooldown > 0) return;
+      state.burstCooldown = BURST_COOLDOWN;
+      state.burstActiveTimer = 2.5;
+      AudioEngine.coo();
+      showToast('📣 COO BURST! Extra coins shaken loose!');
+      triggerShake(4, 0.22);
+      addBurstParticles(state.player.x, state.player.y - 10, '#fff3b0', 18, 'spark');
+
+      const count = 10 + state.estateIndex * 2;
+      for (let i = 0; i < count; i++) {
+        const kind = Math.random() < 0.72 ? 'coin' : 'crumb';
+        spawnPickup(
+          kind,
+          Math.min(Math.max(state.player.x + (Math.random() - 0.5) * 260, 44), viewW - 44),
+          Math.min(Math.max(state.player.y + (Math.random() - 0.5) * 150, viewH * 0.52), viewH - 36),
+          kind === 'coin' ? Math.max(4, Math.round(getPeckValue() * 1.15)) : 2
+        );
+      }
+    }
+
+    /* ======================================================================
+       SHOP RENDERING & PURCHASES
+       ====================================================================== */
+    function renderShop() {
+      const list = ui.shopList;
+      list.innerHTML = '';
+
+      if (state.activeTab === 'pigeons') {
+        PIGEON_TYPES.forEach((def) => {
+          const cost = getPigeonCost(def);
+          const owned = state.pigeons[def.id] || 0;
+          const canAfford = state.coins >= cost;
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-xl bg-[#efe7d5] border-2 border-[#1b1918] flex items-center justify-between gap-2.5';
+          el.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-base">${def.emoji}</span>
+                <span class="font-editorial font-bold text-sm truncate">${def.name}</span>
+                <span class="font-mono-hud text-[11px] px-1.5 py-0.2 rounded bg-[#1b1918] text-[#f8f3e8]">x${owned}</span>
+              </div>
+              <p class="text-[11px] text-[#5e564f] mt-0.5 leading-snug">${def.desc}</p>
+              <div class="font-mono-hud text-[11px] text-[#1f7a5c] font-semibold mt-1">+${def.cps}/s each</div>
+            </div>
+            <button data-buy-pigeon="${def.id}" class="btn-ink px-3 py-2 bg-[#f6df96] font-mono-hud text-xs font-bold shrink-0" ${canAfford ? '' : 'disabled'}>
+              ${cost.toLocaleString()} 🪙
+            </button>
+          `;
+          list.appendChild(el);
+        });
+      } else if (state.activeTab === 'upgrades') {
+        UPGRADE_DEFS.forEach((def) => {
+          const lvl = state.upgrades[def.id] || 0;
+          const maxed = lvl >= def.maxLevel;
+          const cost = getUpgradeCost(def);
+          const canAfford = !maxed && state.coins >= cost;
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-xl bg-[#efe7d5] border-2 border-[#1b1918] flex items-center justify-between gap-2.5';
+          el.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-base">${def.emoji}</span>
+                <span class="font-editorial font-bold text-sm truncate">${def.name}</span>
+                <span class="font-mono-hud text-[11px] text-[#5e564f]">Lv.${lvl}/${def.maxLevel}</span>
+              </div>
+              <p class="text-[11px] text-[#5e564f] mt-0.5 leading-snug">${def.desc}</p>
+            </div>
+            <button data-buy-upgrade="${def.id}" class="btn-ink px-3 py-2 bg-[#f6df96] font-mono-hud text-xs font-bold shrink-0" ${canAfford ? '' : 'disabled'}>
+              ${maxed ? 'MAX' : `${cost.toLocaleString()} 🪙`}
+            </button>
+          `;
+          list.appendChild(el);
+        });
+      } else {
+        ESTATE_DEFS.forEach((def, idx) => {
+          const owned = state.estateIndex >= idx;
+          const isNext = state.estateIndex + 1 === idx;
+          const canAfford = isNext && state.coins >= def.cost;
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-xl bg-[#efe7d5] border-2 border-[#1b1918] flex items-center justify-between gap-2.5';
+          el.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-editorial font-bold text-sm">${def.name}</div>
+              <p class="text-[11px] text-[#5e564f] mt-0.5 leading-snug">${def.desc}</p>
+              <div class="font-mono-hud text-[11px] text-[#1f7a5c] font-semibold mt-1">+${def.bonusCps}/s plaza bonus</div>
+            </div>
+            <button data-buy-estate="${idx}" class="btn-ink px-3 py-2 ${owned ? 'bg-[#9be3c8]' : 'bg-[#f6df96]'} font-mono-hud text-xs font-bold shrink-0" ${canAfford ? '' : 'disabled'}>
+              ${owned ? 'OWNED' : `${def.cost.toLocaleString()} 🪙`}
+            </button>
+          `;
+          list.appendChild(el);
+        });
+      }
+    }
+
+    function updateHud() {
+      const cps = getCoinsPerSecond();
+      ui.coins.textContent = Math.floor(state.coins).toLocaleString();
+      ui.cps.textContent = cps.toFixed(1);
+      ui.pigeonCount.textContent = getTotalPigeons();
+      ui.estateBadge.textContent = ESTATE_DEFS[state.estateIndex].name;
+
+      if (state.comboCount > 1 && state.comboTimer > 0) {
+        ui.comboPill.classList.remove('hidden');
+        ui.combo.textContent = `x${state.comboCount}`;
+      } else {
+        ui.comboPill.classList.add('hidden');
+      }
+
+      const pct = Math.min(100, Math.round((state.totalEarned / MANSION_GOAL) * 100));
+      ui.mansionBar.style.width = `${pct}%`;
+      ui.mansionPct.textContent = `${pct}%`;
+
+      ui.dashBtn.disabled = state.dashCooldown > 0;
+      ui.dashCdText.textContent = state.dashCooldown > 0 ? `${state.dashCooldown.toFixed(1)}s` : 'RDY';
+
+      if (state.burstCooldown <= 0) {
+        ui.cooBurstBtn.disabled = false;
+        ui.burstCdText.textContent = 'RDY';
+      } else {
+        ui.cooBurstBtn.disabled = true;
+        ui.burstCdText.textContent = `${state.burstCooldown.toFixed(1)}s`;
+      }
+    }
+
+    /* ======================================================================
+       STORYBOOK CANVAS ART: PARALLAX, ARCHITECTURE & IRIDESCENT PIGEONS
+       ====================================================================== */
+    function drawPigeon(x, y, z, facing, tilt, flapPhase, blinkState, color, opts = {}) {
+      const { isPlayer = false, accessory = null, dashing = false } = opts;
+      const hopScale = Math.max(0.45, 1 - z / 130);
+
+      // Grounded contact shadow
+      ctx.save();
+      ctx.fillStyle = `rgba(27, 25, 24, ${0.24 * hopScale})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 14, 16 * hopScale, 4.8 * hopScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(x, y - z);
+      ctx.scale(facing, 1);
+      ctx.rotate(tilt);
+
+      if (isPlayer) {
+        // Subtle rim glow for player readability
+        ctx.save();
+        ctx.strokeStyle = dashing ? 'rgba(255, 241, 168, 0.92)' : 'rgba(246, 223, 150, 0.65)';
+        ctx.lineWidth = dashing ? 5 : 3;
+        ctx.beginPath();
+        ctx.ellipse(2, -1, 17, 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Tiny pink feet
+      const footKick = Math.sin(flapPhase * 0.8) * 3;
+      ctx.strokeStyle = '#d97786';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, 10);
+      ctx.lineTo(-4 + footKick, 15);
+      ctx.moveTo(4, 10);
+      ctx.lineTo(6 - footKick, 15);
+      ctx.stroke();
+
+      // Iridescent body gradient
+      const bodyGrad = ctx.createLinearGradient(-12, -12, 14, 12);
+      bodyGrad.addColorStop(0, '#9aa5b4');
+      bodyGrad.addColorStop(0.55, color);
+      bodyGrad.addColorStop(1, '#394352');
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = '#1b1918';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 13.5, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Neck sheen & head
+      const neckGrad = ctx.createLinearGradient(6, -16, 15, 2);
+      neckGrad.addColorStop(0, '#2dd4bf');
+      neckGrad.addColorStop(0.55, '#a855f7');
+      neckGrad.addColorStop(1, color);
+      ctx.fillStyle = neckGrad;
+      ctx.beginPath();
+      ctx.arc(10.5, -7.5, 7.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Beak
+      ctx.fillStyle = '#e5a923';
+      ctx.beginPath();
+      ctx.moveTo(17, -9.5);
+      ctx.lineTo(24.5, -7);
+      ctx.lineTo(17, -4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Eye with blink
+      if (blinkState > 0.65) {
+        ctx.strokeStyle = '#1b1918';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(10.5, -8.5);
+        ctx.lineTo(15, -8.5);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1b1918';
+        ctx.beginPath();
+        ctx.arc(12.8, -8.8, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(13.5, -9.6, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Articulated wing flap
+      const wingLift = Math.sin(flapPhase) * 7.5;
+      ctx.fillStyle = isPlayer ? '#c84b31' : '#4b5563';
+      ctx.beginPath();
+      ctx.ellipse(-2, 0 - wingLift * 0.45, 9.5, 5, -0.3 + wingLift * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tier accessories
+      if (accessory === 'beret') {
+        ctx.fillStyle = '#c84b31';
+        ctx.beginPath();
+        ctx.ellipse(9, -15, 9, 4, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (accessory === 'scarf') {
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(5, -1, 7, 5);
+      } else if (accessory === 'tophat') {
+        ctx.fillStyle = '#1b1918';
+        ctx.fillRect(4, -24, 12, 10);
+        ctx.fillRect(1, -15, 18, 3);
+      } else if (accessory === 'crown') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(4, -14);
+        ctx.lineTo(6, -23);
+        ctx.lineTo(10, -18);
+        ctx.lineTo(14, -24);
+        ctx.lineTo(16, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawScenery(timeSec) {
+      const horizonY = viewH * 0.42;
+      const duskFactor = 0.5 + 0.5 * Math.sin(timeSec * 0.045); // shifts warm golden -> twilight
+
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+      sky.addColorStop(0, duskFactor > 0.65 ? '#3b4d7a' : '#8ec5e8');
+      sky.addColorStop(0.58, '#f6cfa0');
+      sky.addColorStop(1, '#fce7c4');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, viewW, horizonY);
+
+      // Sun & volumetric light shafts
+      const sunX = viewW * 0.82;
+      const sunY = horizonY * 0.42;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 150);
+      sunGlow.addColorStop(0, 'rgba(255, 245, 196, 0.95)');
+      sunGlow.addColorStop(0.35, 'rgba(255, 196, 112, 0.35)');
+      sunGlow.addColorStop(1, 'rgba(255, 196, 112, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 150, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 232, 163, 0.11)';
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(sunX - 20 + i * 24, sunY);
+        ctx.lineTo(viewW * (0.18 + i * 0.25), viewH);
+        ctx.lineTo(viewW * (0.34 + i * 0.25), viewH);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Drifting clouds
+      for (const cl of state.clouds) {
+        ctx.save();
+        ctx.translate(cl.x, cl.y);
+        ctx.scale(cl.scale, cl.scale);
+        ctx.fillStyle = 'rgba(255, 249, 238, 0.78)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.arc(20, -6, 26, 0, Math.PI * 2);
+        ctx.arc(44, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Distant skyline silhouettes with atmospheric haze
+      ctx.fillStyle = 'rgba(84, 79, 98, 0.34)';
+      const bCount = Math.ceil(viewW / 68);
+      for (let i = 0; i < bCount; i++) {
+        const bh = 38 + ((i * 37) % 62);
+        ctx.fillRect(i * 68, horizonY - bh, 62, bh);
+      }
+
+      // Architectural Real-Estate Evolution
+      const estate = state.estateIndex;
+      const cx = viewW * 0.5;
+      const litAlpha = 0.35 + duskFactor * 0.6;
+
+      if (estate >= 3) {
+        // Grand Pigeon Mansion
+        const mw = Math.min(360, viewW * 0.54);
+        const mh = 122;
+        const mx = cx - mw / 2;
+        const my = horizonY - mh + 6;
+
+        ctx.fillStyle = '#f5ead3';
+        ctx.strokeStyle = '#1b1918';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(mx - 48, my + 32, 50, mh - 32);
+        ctx.strokeRect(mx - 48, my + 32, 50, mh - 32);
+        ctx.fillRect(mx + mw - 2, my + 32, 50, mh - 32);
+        ctx.strokeRect(mx + mw - 2, my + 32, 50, mh - 32);
+
+        ctx.fillStyle = '#fbf5e8';
+        ctx.fillRect(mx, my, mw, mh);
+        ctx.strokeRect(mx, my, mw, mh);
+
+        // Shingled golden roof + balcony & rooftop banner
+        ctx.fillStyle = '#c84b31';
+        ctx.beginPath();
+        ctx.moveTo(mx - 58, my + 34);
+        ctx.lineTo(cx, my - 42);
+        ctx.lineTo(mx + mw + 58, my + 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#d49b1a';
+        ctx.fillRect(cx - 56, my - 58, 112, 18);
+        ctx.strokeRect(cx - 56, my - 58, 112, 18);
+        ctx.fillStyle = '#faf4e8';
+        ctx.font = '700 9px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('PIGEON MANOR', cx, my - 46);
+
+        // Columns & warm lit panes
+        for (let i = 0; i < 4; i++) {
+          const px = mx + 24 + i * ((mw - 58) / 3);
+          ctx.fillStyle = '#fffdf8';
+          ctx.fillRect(px, my + 36, 10, mh - 36);
+          ctx.strokeRect(px, my + 36, 10, mh - 36);
+        }
+        ctx.fillStyle = `rgba(255, 214, 102, ${litAlpha})`;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 5; c++) {
+            if (r === 1 && c === 2) continue;
+            ctx.fillRect(mx + 42 + c * ((mw - 102) / 4), my + 16 + r * 36, 14, 18);
+          }
+        }
+
+        // Red carpet
+        ctx.fillStyle = '#b93829';
+        ctx.beginPath();
+        ctx.moveTo(cx - 18, horizonY);
+        ctx.lineTo(cx + 18, horizonY);
+        ctx.lineTo(cx + 42, viewH);
+        ctx.lineTo(cx - 42, viewH);
+        ctx.closePath();
+        ctx.fill();
+      } else if (estate >= 2) {
+        // Velvet Dormer Coop + Chimney
+        ctx.fillStyle = '#8b2635';
+        ctx.strokeStyle = '#1b1918';
+        ctx.lineWidth = 2.4;
+        ctx.fillRect(cx - 86, horizonY - 62, 172, 62);
+        ctx.strokeRect(cx - 86, horizonY - 62, 172, 62);
+        ctx.fillStyle = '#c84b31';
+        ctx.beginPath();
+        ctx.moveTo(cx - 100, horizonY - 62);
+        ctx.lineTo(cx, horizonY - 106);
+        ctx.lineTo(cx + 100, horizonY - 62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#6d5c54';
+        ctx.fillRect(cx + 46, horizonY - 104, 18, 30);
+        ctx.strokeRect(cx + 46, horizonY - 104, 18, 30);
+        ctx.fillStyle = `rgba(255, 214, 102, ${litAlpha})`;
+        ctx.fillRect(cx - 14, horizonY - 76, 28, 20);
+      } else if (estate >= 1) {
+        // Brass Birdbath Pavilion
+        ctx.fillStyle = '#d49b1a';
+        ctx.strokeStyle = '#1b1918';
+        ctx.lineWidth = 2.2;
+        ctx.fillRect(cx - 9, horizonY - 38, 18, 38);
+        ctx.beginPath();
+        ctx.ellipse(cx, horizonY - 40, 34, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Smoke puffs
+      for (const sm of state.smokePuffs) {
+        ctx.fillStyle = `rgba(248, 244, 238, ${sm.alpha})`;
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Swaying layered park trees
+      [58, viewW - 64].forEach((tx, idx) => {
+        const sway = Math.sin(timeSec * 1.4 + idx * 2) * 3.5;
+        ctx.fillStyle = '#6e472b';
+        ctx.fillRect(tx - 6, horizonY - 34, 12, 34);
+        ctx.fillStyle = '#3f7a53';
+        ctx.strokeStyle = '#1b1918';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tx + sway, horizonY - 54, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Stone-paved plaza with curb bevel & mortar lines
+      const ground = ctx.createLinearGradient(0, horizonY, 0, viewH);
+      ground.addColorStop(0, '#e3d6be');
+      ground.addColorStop(1, '#cbbba0');
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
+
+      ctx.fillStyle = '#b4a38a';
+      ctx.fillRect(0, horizonY, viewW, 6);
+
+      ctx.strokeStyle = 'rgba(27, 25, 24, 0.08)';
+      ctx.lineWidth = 1;
+      for (let y = horizonY + 24; y < viewH; y += 30) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(viewW, y);
+        ctx.stroke();
+      }
+
+      // Flowerbeds & wrought-iron bench
+      ctx.fillStyle = '#e11d48';
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(98 + i * 11, horizonY + 28, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#1b1918';
+      ctx.lineWidth = 2;
+      ctx.fillStyle = '#2d3138';
+      ctx.fillRect(126, horizonY + 14, 62, 12);
+      ctx.strokeRect(126, horizonY + 14, 62, 12);
+
+      // Streetlamps with warm radial glow
+      [viewW * 0.24, viewW * 0.76].forEach((lx) => {
+        const ly = horizonY + 8;
+        ctx.strokeStyle = '#1b1918';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx, ly - 48);
+        ctx.stroke();
+
+        const glow = ctx.createRadialGradient(lx, ly - 52, 2, lx, ly - 52, 58);
+        glow.addColorStop(0, `rgba(255, 224, 130, ${0.42 + duskFactor * 0.4})`);
+        glow.addColorStop(1, 'rgba(255, 224, 130, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lx, ly - 52, 58, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffe599';
+        ctx.beginPath();
+        ctx.arc(lx, ly - 52, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Fountain ripples
+      const fx = viewW - 130;
+      const fy = viewH - 96;
+      const ripple = (timeSec * 22) % 36;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.65 - ripple / 58})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 26 + ripple * 0.7, 11 + ripple * 0.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#7dd3fc';
+      ctx.strokeStyle = '#1b1918';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 46, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    /* ======================================================================
+       MAIN LOOP
+       ====================================================================== */
+    let lastTime = performance.now();
+    let elapsedSec = 0;
+
+    function update(dt) {
+      elapsedSec += dt;
+
+      if (state.burstCooldown > 0) state.burstCooldown = Math.max(0, state.burstCooldown - dt);
+      if (state.burstActiveTimer > 0) state.burstActiveTimer = Math.max(0, state.burstActiveTimer - dt);
+      if (state.dashCooldown > 0) state.dashCooldown = Math.max(0, state.dashCooldown - dt);
+      if (state.comboTimer > 0) {
+        state.comboTimer -= dt;
+        if (state.comboTimer <= 0) state.comboCount = 1;
+      }
+      if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+
+      // Ambient clouds, smoke, dust
+      for (const cl of state.clouds) {
+        cl.x += cl.speed * dt;
+        if (cl.x > viewW + 90) cl.x = -110;
+      }
+      if (state.estateIndex >= 2 && Math.random() < dt * 3.2) {
+        const cx = viewW * 0.5 + (state.estateIndex >= 3 ? 60 : 55);
+        const cy = viewH * 0.42 - (state.estateIndex >= 3 ? 68 : 108);
+        state.smokePuffs.push({ x: cx, y: cy, r: 4, alpha: 0.55 });
+      }
+      for (let i = state.smokePuffs.length - 1; i >= 0; i--) {
+        const sm = state.smokePuffs[i];
+        sm.y -= 24 * dt;
+        sm.x += 9 * dt;
+        sm.r += 7 * dt;
+        sm.alpha -= 0.22 * dt;
+        if (sm.alpha <= 0) state.smokePuffs.splice(i, 1);
+      }
+      for (const dm of state.dustMotes) {
+        dm.x += dm.speedX * dt;
+        dm.phase += dt * 2;
+        if (dm.x > viewW + 10) dm.x = -10;
+      }
+
+      // Passive income
+      const cps = getCoinsPerSecond();
+      const gain = cps * dt;
+      state.coins += gain;
+      state.totalEarned += gain;
+
+      // Spawn coins/crumbs
+      const spawnInterval = state.burstActiveTimer > 0 ? 0.28 : 1.05;
+      state.spawnTimer += dt;
+      if (state.spawnTimer >= spawnInterval) {
+        state.spawnTimer = 0;
+        spawnPickup(Math.random() < 0.72 ? 'coin' : 'crumb');
+      }
+
+      // Player movement + hop/flight physics + trail
+      const p = state.player;
+      let ix = 0;
+      let iy = 0;
+      if (state.keys['KeyW'] || state.keys['ArrowUp']) iy -= 1;
+      if (state.keys['KeyS'] || state.keys['ArrowDown']) iy += 1;
+      if (state.keys['KeyA'] || state.keys['ArrowLeft']) ix -= 1;
+      if (state.keys['KeyD'] || state.keys['ArrowRight']) ix += 1;
+
+      const speed = 250;
+      if (state.dashTimer > 0) {
+        state.dashTimer -= dt;
+        p.vx = state.dashDirX * speed * 2.45;
+        p.vy = state.dashDirY * speed * 2.45;
+        p.tilt = state.dashDirX >= 0 ? 0.22 : -0.22;
+      } else if (ix !== 0 || iy !== 0) {
+        state.targetPos = null;
+        const len = Math.hypot(ix, iy);
+        p.vx = (ix / len) * speed;
+        p.vy = (iy / len) * speed;
+        p.facing = p.vx >= 0 ? 1 : -1;
+        p.tilt = (p.vx / speed) * 0.14;
+      } else if (state.targetPos) {
+        const dx = state.targetPos.x - p.x;
+        const dy = state.targetPos.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 6) {
+          p.vx = (dx / dist) * speed;
+          p.vy = (dy / dist) * speed;
+          p.facing = p.vx >= 0 ? 1 : -1;
+          p.tilt = (p.vx / speed) * 0.14;
+        } else {
+          p.vx = 0;
+          p.vy = 0;
+          p.tilt *= 0.8;
+          state.targetPos = null;
+        }
+      } else {
+        p.vx *= 0.82;
+        p.vy *= 0.82;
+        p.tilt *= 0.82;
+      }
+
+      p.x = Math.min(Math.max(p.x + p.vx * dt, 30), viewW - 30);
+      p.y = Math.min(Math.max(p.y + p.vy * dt, viewH * 0.5), viewH - 26);
+
+      // Vertical flight/hop
+      p.z += p.vz * dt;
+      if (p.z > 0 || p.vz > 0) {
+        p.vz -= 420 * dt;
+        if (p.z <= 0) {
+          p.z = 0;
+          p.vz = 0;
+          addBurstParticles(p.x, p.y + 12, '#e8e2d8', 5, 'feather');
+        }
+      }
+
+      const moving = Math.hypot(p.vx, p.vy) > 15;
+      p.flapPhase += dt * (moving || p.z > 0 ? 17 : 4.5);
+      p.blinkTimer -= dt;
+      if (p.blinkTimer <= 0) {
+        p.blinkState = 1;
+        p.blinkTimer = 2.6 + Math.random() * 2.4;
+      } else if (p.blinkState > 0) {
+        p.blinkState = Math.max(0, p.blinkState - dt * 5);
+      }
+
+      if (moving || state.dashTimer > 0) {
+        p.trail.push({ x: p.x, y: p.y - p.z, alpha: state.dashTimer > 0 ? 0.55 : 0.24 });
+        if (p.trail.length > 10) p.trail.shift();
+      }
+      for (let i = p.trail.length - 1; i >= 0; i--) {
+        p.trail[i].alpha -= dt * 1.8;
+        if (p.trail[i].alpha <= 0) p.trail.splice(i, 1);
+      }
+
+      // AI pigeons farm coins
+      for (const ai of state.aiPigeons) {
+        const dx = ai.tx - ai.x;
+        const dy = ai.ty - ai.y;
+        const dist = Math.hypot(dx, dy);
+        const spd =
+          ai.type.id === 'courier'
+            ? 155
+            : ai.type.id === 'intern'
+              ? 108
+              : ai.type.id === 'security'
+                ? 88
+                : 74;
+        if (dist > 8) {
+          ai.x += (dx / dist) * spd * dt;
+          ai.y += (dy / dist) * spd * dt;
+          ai.facing = dx >= 0 ? 1 : -1;
+          ai.flapPhase += dt * (ai.type.id === 'courier' ? 16 : 12);
+        } else {
+          ai.tx = 48 + Math.random() * Math.max(80, viewW - 96);
+          ai.ty = viewH * 0.48 + Math.random() * Math.max(50, viewH * 0.44);
+        }
+
+        ai.farmTimer -= dt;
+        if (ai.farmTimer <= 0) {
+          ai.farmTimer =
+            ai.type.id === 'courier'
+              ? 1.25
+              : ai.type.id === 'trenchcoat'
+                ? 2.4
+                : 1.7;
+          const haul = Math.max(1, Math.round(ai.type.cps * 0.65 * (1 + (state.upgrades.espressoSeeds || 0) * 0.22)));
+          state.coins += haul;
+          state.totalEarned += haul;
+          addPopup(ai.x, ai.y - 16, `+${haul}`, '#1f7a5c');
+          if (ai.type.id === 'security' && Math.random() < 0.35) {
+            spawnPickup('coin', ai.x + (Math.random() - 0.5) * 40, ai.y + 8, Math.max(5, Math.round(haul * 0.8)));
+          }
+        }
+      }
+
+      // Collect pickups via magnet radius
+      const radius = getPickupRadius();
+      for (let i = state.pickups.length - 1; i >= 0; i--) {
+        const item = state.pickups[i];
+        item.bob += dt * 4;
+        item.life -= dt;
+        const d = Math.hypot(item.x - p.x, item.y - p.y);
+        if (d < radius * 1.65) {
+          item.x += ((p.x - item.x) / Math.max(1, d)) * 210 * dt;
+          item.y += ((p.y - item.y) / Math.max(1, d)) * 210 * dt;
+        }
+        if (d < radius * 0.65) {
+          state.comboCount = Math.min(8, state.comboCount + 1);
+          state.comboTimer = 2.4;
+          const mult = 1 + (state.comboCount - 1) * 0.12;
+          const amt = Math.max(1, Math.round(item.value * mult));
+          state.coins += amt;
+          state.totalEarned += amt;
+          AudioEngine.coin();
+          const label = state.comboCount >= 3 ? `+${amt} COMBO x${state.comboCount}!` : `+${amt}`;
+          addPopup(item.x, item.y - 12, label, '#9c6f06');
+          addBurstParticles(item.x, item.y, '#f6df96', 7, 'spark');
+          state.pickups.splice(i, 1);
+        } else if (item.life <= 0) {
+          state.pickups.splice(i, 1);
+        }
+      }
+
+      // Particles & popups
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.popups.length - 1; i >= 0; i--) {
+        const pop = state.popups[i];
+        pop.y += pop.vy * dt;
+        pop.alpha -= dt * 1.15;
+        if (pop.alpha <= 0) state.popups.splice(i, 1);
+      }
+
+      // Auto-save every 12s
+      state.saveTimer += dt;
+      if (state.saveTimer >= 12) {
+        state.saveTimer = 0;
+        saveGame();
+      }
+    }
+
+    function render() {
+      ctx.save();
+      if (state.shakeTime > 0) {
+        const sx = (Math.random() - 0.5) * state.shakeMag * 2;
+        const sy = (Math.random() - 0.5) * state.shakeMag * 2;
+        ctx.translate(sx, sy);
+      }
+
+      ctx.clearRect(0, 0, viewW, viewH);
+      drawScenery(elapsedSec);
+
+      // Pickups with contact shadows
+      for (const item of state.pickups) {
+        const by = item.y + Math.sin(item.bob) * 3.5;
+        ctx.fillStyle = 'rgba(27, 25, 24, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(item.x, item.y + 8, 7, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (item.kind === 'coin') {
+          ctx.fillStyle = '#f6df96';
+          ctx.strokeStyle = '#1b1918';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(item.x, by, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#d9a066';
+          ctx.beginPath();
+          ctx.arc(item.x, by, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // AI Pigeons with accessories
+      for (const ai of state.aiPigeons) {
+        const acc =
+          ai.type.id === 'cfo'
+            ? 'crown'
+            : ai.type.id === 'security'
+              ? 'tophat'
+              : ai.type.id === 'trenchcoat'
+                ? 'tophat'
+                : ai.type.id === 'courier'
+                  ? 'scarf'
+                  : ai.type.id === 'barista'
+                    ? 'beret'
+                    : ai.type.id === 'intern'
+                      ? 'scarf'
+                      : 'beret';
+        drawPigeon(ai.x, ai.y, 0, ai.facing, 0, ai.flapPhase, 0, ai.type.color, { accessory: acc });
+      }
+
+      // Player directional trail
+      for (const tr of state.player.trail) {
+        ctx.fillStyle = `rgba(246, 223, 150, ${tr.alpha})`;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Player Pigeon
+      drawPigeon(
+        state.player.x,
+        state.player.y,
+        state.player.z,
+        state.player.facing,
+        state.player.tilt,
+        state.player.flapPhase,
+        state.player.blinkState,
+        '#77808c',
+        { isPlayer: true, dashing: state.dashTimer > 0 }
+      );
+
+      // Particles (sparks & feathers)
+      for (const pt of state.particles) {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot || 0);
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life * 1.4);
+        if (pt.kind === 'feather') {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5.5, 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Floating sun dust motes
+      for (const dm of state.dustMotes) {
+        ctx.fillStyle = `rgba(255, 245, 204, ${0.22 + 0.14 * Math.sin(dm.phase)})`;
+        ctx.beginPath();
+        ctx.arc(dm.x, dm.y + Math.sin(dm.phase) * 8, dm.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Floating Popups
+      ctx.font = '700 13px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      for (const pop of state.popups) {
+        ctx.globalAlpha = Math.max(0, pop.alpha);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.08, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      render();
+      updateHud();
+      requestAnimationFrame(loop);
+    }
+
+    /* ======================================================================
+       EVENTS & INITIALIZATION
+       ====================================================================== */
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('keydown', (e) => {
+      state.keys[e.code] = true;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        e.preventDefault();
+        triggerDash();
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerCooBurst();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      state.keys[e.code] = false;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = Math.max(viewH * 0.5, Math.min(viewH - 26, e.clientY - rect.top));
+      state.targetPos = { x, y };
+      state.player.vz = Math.max(state.player.vz, 95);
+
+      const peckAmt = getPeckValue();
+      state.coins += peckAmt;
+      state.totalEarned += peckAmt;
+      AudioEngine.peck();
+      addPopup(x, y - 14, `+${peckAmt}`, '#1b1918');
+      addBurstParticles(x, y, '#f6df96', 6, 'spark');
+    });
+
+    document.querySelectorAll('.shop-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        document.querySelectorAll('.shop-tab').forEach((b) => {
+          const active = b === btn;
+          b.className = `shop-tab btn-ink py-2 text-xs font-mono-hud font-bold ${active ? 'bg-[#1b1918] text-[#f8f3e8]' : 'bg-[#efe7d5] text-[#1b1918]'}`;
+        });
+        renderShop();
+      });
+    });
+
+    ui.shopList.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+
+      if (btn.dataset.buyPigeon) {
+        const def = PIGEON_TYPES.find((d) => d.id === btn.dataset.buyPigeon);
+        const cost = getPigeonCost(def);
+        if (state.coins >= cost) {
+          state.coins -= cost;
+          state.pigeons[def.id] = (state.pigeons[def.id] || 0) + 1;
+          syncAiPigeons();
+          AudioEngine.buy();
+          showToast(`Hired ${def.name}!`);
+          saveGame();
+        }
+      } else if (btn.dataset.buyUpgrade) {
+        const def = UPGRADE_DEFS.find((d) => d.id === btn.dataset.buyUpgrade);
+        const cost = getUpgradeCost(def);
+        const lvl = state.upgrades[def.id] || 0;
+        if (lvl < def.maxLevel && state.coins >= cost) {
+          state.coins -= cost;
+          state.upgrades[def.id] = lvl + 1;
+          AudioEngine.buy();
+          showToast(`Upgraded ${def.name}!`);
+          saveGame();
+        }
+      } else if (btn.dataset.buyEstate) {
+        const idx = Number(btn.dataset.buyEstate);
+        const def = ESTATE_DEFS[idx];
+        if (idx === state.estateIndex + 1 && state.coins >= def.cost) {
+          state.coins -= def.cost;
+          state.estateIndex = idx;
+          AudioEngine.buy();
+          triggerShake(idx === 3 ? 11 : 6, 0.45);
+          addBurstParticles(viewW * 0.5, viewH * 0.42, '#f6df96', 24, 'spark');
+          showToast(`🏰 Unlocked ${def.name}!`);
+          saveGame();
+        }
+      }
+      renderShop();
+      updateHud();
+    });
+
+    ui.toggleDrawerBtn.addEventListener('click', () => {
+      state.drawerOpen = !state.drawerOpen;
+      ui.shopDrawer.classList.toggle('drawer-open', state.drawerOpen);
+      ui.shopDrawer.classList.toggle('drawer-closed', !state.drawerOpen);
+    });
+
+    ui.closeDrawerBtn.addEventListener('click', () => {
+      state.drawerOpen = false;
+      ui.shopDrawer.classList.remove('drawer-open');
+      ui.shopDrawer.classList.add('drawer-closed');
+    });
+
+    ui.dashBtn.addEventListener('click', triggerDash);
+    ui.cooBurstBtn.addEventListener('click', triggerCooBurst);
+
+    ui.muteBtn.addEventListener('click', () => {
+      const muted = AudioEngine.toggleMute();
+      ui.muteBtn.textContent = muted ? '🔇' : '🔊';
+    });
+
+    ui.resetBtn.addEventListener('click', () => {
+      localStorage.removeItem(SAVE_KEY);
+      state.coins = 0;
+      state.totalEarned = 0;
+      state.pigeons = {
+        scout: 0,
+        intern: 0,
+        trenchcoat: 0,
+        cfo: 0,
+        barista: 0,
+        courier: 0,
+        security: 0
+      };
+      state.upgrades = { shinyBeak: 0, crumbMagnet: 0, espressoSeeds: 0 };
+      state.estateIndex = 0;
+      state.aiPigeons = [];
+      state.pickups = [];
+      renderShop();
+      updateHud();
+      showToast('Empire reset.');
+    });
+
+    loadGame();
+    initAmbientLayers();
+    resizeCanvas();
+    state.player.x = viewW * 0.35;
+    state.player.y = viewH * 0.7;
+    syncAiPigeons();
+    for (let i = 0; i < 12; i++) spawnPickup(i % 3 === 0 ? 'crumb' : 'coin');
+    renderShop();
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
