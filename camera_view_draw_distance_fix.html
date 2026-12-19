@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Black Friday Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b14;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass {
+      background: rgba(10, 15, 29, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-white">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud" class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="glass rounded-2xl px-3.5 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-slate-400">Cart Total</div>
+        <div id="hud-cash" class="text-lg font-black text-emerald-300">$0</div>
+      </div>
+      <div class="glass rounded-2xl px-3.5 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-slate-400">Bankroll</div>
+        <div id="hud-bankroll" class="text-lg font-black text-amber-300">$0</div>
+      </div>
+      <div class="glass rounded-2xl px-3.5 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-slate-400">Scans</div>
+        <div id="hud-scans" class="text-lg font-black text-sky-300">0</div>
+      </div>
+      <div class="glass rounded-2xl px-3.5 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-slate-400">Place</div>
+        <div id="hud-place" class="text-lg font-black text-fuchsia-300">1st / 4</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="glass rounded-2xl px-4 py-2 text-right">
+        <div class="text-[10px] uppercase tracking-widest text-slate-400">Time</div>
+        <div id="hud-time" class="text-lg font-black text-white">135s</div>
+      </div>
+      <div class="glass rounded-2xl px-3.5 py-2 w-36">
+        <div class="flex justify-between text-[10px] uppercase tracking-widest text-slate-400 mb-1">
+          <span>Turbo</span>
+          <span id="hud-boost-txt">35%</span>
+        </div>
+        <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="hud-boost-bar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 transition-all duration-75" style="width: 35%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-opacity duration-200 glass rounded-full px-5 py-2 text-sm font-black tracking-wide text-amber-200"></div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touch-controls" class="fixed bottom-4 left-4 right-4 z-20 flex items-center justify-between md:hidden pointer-events-none">
+    <div class="flex gap-2 pointer-events-auto">
+      <button id="touch-left" type="button" class="w-14 h-14 rounded-2xl glass font-black text-xl active:scale-95">◀</button>
+      <button id="touch-right" type="button" class="w-14 h-14 rounded-2xl glass font-black text-xl active:scale-95">▶</button>
+    </div>
+    <button id="touch-boost" type="button" class="pointer-events-auto px-5 h-14 rounded-2xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 text-slate-950 font-black uppercase tracking-wider active:scale-95">
+      Turbo
+    </button>
+  </div>
+
+  <!-- Home Menu / Start Screen -->
+  <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md overflow-y-auto">
+    <div class="glass rounded-3xl w-full max-w-4xl p-5 sm:p-7 my-auto max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-widest text-fuchsia-300">Home Menu</div>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">BLACK FRIDAY SIMULATOR</h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            620m mall runs • Pick a venue • Upgrade your cart with live stat previews • Buy mansions • Flip deals at checkout.
+          </p>
+        </div>
+        <div class="rounded-2xl bg-emerald-400/15 border border-emerald-300/30 px-4 py-2.5 text-right">
+          <div class="text-[10px] uppercase tracking-widest text-emerald-200">Bankroll</div>
+          <div id="home-bankroll" class="text-2xl font-black text-emerald-300">$0</div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="grid grid-cols-3 gap-2 text-xs text-slate-300 mb-4">
+        <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10 text-center">
+          <span class="font-bold text-white">W/S</span> Gas & Brake
+        </div>
+        <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10 text-center">
+          <span class="font-bold text-sky-300">A/D or ◀/▶</span> Steer
+        </div>
+        <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10 text-center">
+          <span class="font-bold text-fuchsia-300">SPACE</span> Turbo Smash
+        </div>
+      </div>
+
+      <!-- Map Selector -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-sky-300">Select Mall Map (5 Venues)</span>
+          <span id="active-map-label" class="text-xs text-slate-300">Grand Atrium</span>
+        </div>
+        <div id="map-list" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+      </div>
+
+      <!-- Upgrades + Live Preview -->
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-amber-300">Cart & Reseller Upgrades (6 Tiers)</span>
+          <span class="text-[11px] text-slate-400">Saved automatically • Live preview below</span>
+        </div>
+        <div id="upgrade-preview" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mb-3"></div>
+        <div id="upgrade-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Mansion Market -->
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 mb-5">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-300">Mansion Market (Real Estate)</span>
+          <span id="mansion-owned" class="text-xs font-bold text-slate-300">Estate: None</span>
+        </div>
+        <div id="mansion-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <button id="btn-start" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-amber-300 to-fuchsia-400 text-slate-950 font-black text-lg uppercase tracking-wider hover:brightness-105 active:scale-[0.99] transition cursor-pointer">
+        Race Selected Map
+      </button>
+    </div>
+  </div>
+
+  <!-- End / Checkout Register Screen -->
+  <div id="end-screen" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass rounded-3xl w-full max-w-lg p-6 text-center">
+      <div class="text-xs font-extrabold uppercase tracking-widest text-emerald-300 mb-1">Checkout Register</div>
+      <h2 id="end-title" class="text-3xl font-black mb-4">RUN COMPLETE</h2>
+
+      <div class="grid grid-cols-2 gap-3 mb-5 text-left">
+        <div class="rounded-2xl bg-white/5 p-3.5 border border-white/10">
+          <div class="text-[11px] text-slate-400 uppercase">Cart Subtotal</div>
+          <div id="end-subtotal" class="text-xl font-black text-white">$0</div>
+        </div>
+        <div class="rounded-2xl bg-white/5 p-3.5 border border-white/10">
+          <div class="text-[11px] text-slate-400 uppercase">Resell Payout</div>
+          <div id="end-resell" class="text-xl font-black text-emerald-300">$0</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2.5">
+        <button id="btn-claim" type="button" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 font-black uppercase tracking-wider hover:brightness-105 transition cursor-pointer">
+          Claim & Race Again
+        </button>
+        <button id="btn-home" type="button" class="px-5 py-3.5 rounded-2xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 font-bold uppercase tracking-wider transition cursor-pointer">
+          Home Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // --- Audio Helper (WebAudio, zero external assets) ---
+      let audioCtx = null;
+      function beep(freq = 520, type = 'triangle', dur = 0.09, vol = 0.07) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      // --- Toast Helper ---
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1300);
+      }
+
+      // --- Three.js Setup ---
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 680);
+      camera.position.set(0, 3.1, 0);
+
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.05);
+      scene.add(hemiLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(16, 32, 18);
+      scene.add(dirLight);
+
+      // --- Procedural Textures ---
+      function makeTrackTexture(palette = {}) {
+        const base = palette.floor || '#e2e8f0';
+        const stripe = palette.stripe || 'rgba(245,158,11,0.7)';
+        const curbA = palette.curbA || '#ef4444';
+        const curbB = palette.curbB || '#ffffff';
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 4500; i++) {
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.35)';
+          ctx.fillRect((Math.random() * 512) | 0, (Math.random() * 512) | 0, 2, 2);
+        }
+        ctx.strokeStyle = 'rgba(51,65,85,0.28)';
+        ctx.lineWidth = 3;
+        for (let g = 0; g <= 512; g += 128) {
+          ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
+        }
+        ctx.fillStyle = stripe;
+        for (let y = 0; y < 512; y += 96) {
+          ctx.fillRect(126, y, 8, 52);
+          ctx.fillRect(252, y, 8, 52);
+          ctx.fillRect(378, y, 8, 52);
+        }
+        for (let y = 0; y < 512; y += 64) {
+          ctx.fillStyle = (y / 64) % 2 === 0 ? curbA : curbB;
+          ctx.fillRect(0, y, 18, 64);
+          ctx.fillRect(494, y, 18, 64);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 14);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      function makeEscalatorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 16) {
+          ctx.fillStyle = y % 32 === 0 ? '#38bdf8' : '#0f172a';
+          ctx.fillRect(0, y, 256, 8);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 10);
+        return tex;
+      }
+
+      function makeStoreSignTexture(text, accent) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(8, 8, 496, 112);
+        ctx.fillStyle = accent;
+        ctx.font = '900 44px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, 66);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeCartGridTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
+        ctx.lineWidth = 4;
+        for (let i = 0; i <= 256; i += 24) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeEdmBoxTexture(name, value, c1, c2) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 256, 256);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, c2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        // Synthwave grid & EQ bars
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.55)';
+        for (let i = 0; i < 8; i++) {
+          const h = 28 + ((i * 37) % 72);
+          ctx.fillRect(24 + i * 26, 228 - h, 18, h);
+        }
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(10, 10, 236, 236);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(name, 128, 72);
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 34px Inter, sans-serif';
+        ctx.fillText('$' + value, 128, 122);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // --- 5 Mall Maps & Track Geometry ---
+      const FINISH_Z = -620;
+      const MAPS = [
+        {
+          id: 'atrium', name: 'Grand Atrium', tag: 'Classic S-Turns',
+          bg: '#0b1120', fog: '#0b1120', floor: '#e2e8f0', wall: '#334155',
+          stripe: 'rgba(245,158,11,0.75)', curbA: '#ef4444', curbB: '#ffffff',
+          curveAmp: 5.2, curveFreq: 110,
+          signs: [
+            { name: 'TECH VAULT', accent: '#38bdf8' },
+            { name: 'KICKS LAB', accent: '#fb923c' },
+            { name: 'HOME LUXE', accent: '#facc15' },
+            { name: 'GAME ZONE', accent: '#c084fc' }
+          ]
+        },
+        {
+          id: 'cyber', name: 'Cyber Tech', tag: 'Wide Hairpins',
+          bg: '#070b19', fog: '#070b19', floor: '#1e293b', wall: '#0f172a',
+          stripe: 'rgba(56,189,248,0.85)', curbA: '#38bdf8', curbB: '#a855f7',
+          curveAmp: 7.4, curveFreq: 82,
+          signs: [
+            { name: 'NEON GPU', accent: '#38bdf8' },
+            { name: 'VR ARENA', accent: '#c084fc' },
+            { name: 'BOT LAB', accent: '#22d3ee' },
+            { name: 'OVERCLOCK', accent: '#f472b6' }
+          ]
+        },
+        {
+          id: 'outlet', name: 'Luxury Outlet', tag: 'Tight Chicanes',
+          bg: '#1c1317', fog: '#1c1317', floor: '#f5efe6', wall: '#4a353b',
+          stripe: 'rgba(251,191,36,0.85)', curbA: '#f59e0b', curbB: '#111827',
+          curveAmp: 6.2, curveFreq: 68,
+          signs: [
+            { name: 'GOLD SILK', accent: '#facc15' },
+            { name: 'WATCHES', accent: '#fbbf24' },
+            { name: 'PERFUME', accent: '#fda4af' },
+            { name: 'VIP DROP', accent: '#34d399' }
+          ]
+        },
+        {
+          id: 'skyline', name: 'Skyline Galleria', tag: 'Sunlit Atrium',
+          bg: '#0f172a', fog: '#1e293b', floor: '#f8fafc', wall: '#475569',
+          stripe: 'rgba(14,165,233,0.8)', curbA: '#0ea5e9', curbB: '#f8fafc',
+          curveAmp: 6.6, curveFreq: 96,
+          signs: [
+            { name: 'AERO LAB', accent: '#38bdf8' },
+            { name: 'SOLAR TECH', accent: '#fde047' },
+            { name: 'CLOUD WEAR', accent: '#a5f3fc' },
+            { name: 'ROOFTOP', accent: '#34d399' }
+          ]
+        },
+        {
+          id: 'bazaar', name: 'Midnight Bazaar', tag: 'Hyper Rush',
+          bg: '#14091d', fog: '#14091d', floor: '#271836', wall: '#3b1d54',
+          stripe: 'rgba(244,114,182,0.88)', curbA: '#ec4899', curbB: '#facc15',
+          curveAmp: 8.0, curveFreq: 74,
+          signs: [
+            { name: 'NEON SOUK', accent: '#f472b6' },
+            { name: 'GOLD VAULT', accent: '#facc15' },
+            { name: 'CYBER KICKS', accent: '#22d3ee' },
+            { name: 'BLACK OPS', accent: '#c084fc' }
+          ]
+        }
+      ];
+
+      let activeMap = MAPS[0];
+      function getTrackCenterX(z) {
+        if (z < -45 && z > -570) {
+          return Math.sin(((z + 45) / activeMap.curveFreq) * Math.PI * 2) * activeMap.curveAmp;
+        }
+        return 0;
+      }
+      function getTrackElevation(z) {
+        if (z >= -110) return 0;
+        if (z <= -155) return 5.5;
+        return ((-110 - z) / 45) * 5.5;
+      }
+
+      const mapGroup = new THREE.Group();
+      scene.add(mapGroup);
+      let escalatorTex = makeEscalatorTexture();
+      const archTopMat = new THREE.MeshBasicMaterial({ map: makeStoreSignTexture('CHECKOUT REGISTER — PAY & RESELL', '#34d399') });
+
+      function buildMallMap(cfg) {
+        activeMap = cfg;
+        scene.background = new THREE.Color(cfg.bg);
+        scene.fog = new THREE.FogExp2(cfg.fog, 0.0014);
+        while (mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
+
+        const trackTex = makeTrackTexture(cfg);
+        const trackMat = new THREE.MeshStandardMaterial({ map: trackTex, roughness: 0.34, metalness: 0.16 });
+
+        const mainTrack = new THREE.Mesh(new THREE.PlaneGeometry(24, 210), trackMat);
+        mainTrack.rotation.x = -Math.PI / 2;
+        mainTrack.position.set(0, 0, -15);
+        mapGroup.add(mainTrack);
+
+        escalatorTex = makeEscalatorTexture();
+        const rampMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(22, 46),
+          new THREE.MeshStandardMaterial({ map: escalatorTex, roughness: 0.4, metalness: 0.5 })
+        );
+        rampMesh.rotation.x = -Math.PI / 2 + Math.atan2(5.5, 45);
+        rampMesh.position.set(0, 2.75, -132.5);
+        mapGroup.add(rampMesh);
+
+        const escGlassMat = new THREE.MeshPhysicalMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.28, roughness: 0.08 });
+        const escRailMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.35, metalness: 0.4 });
+        [-10.6, 10.6].forEach((ex) => {
+          const balustrade = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.8, 46), escGlassMat);
+          balustrade.rotation.x = Math.atan2(5.5, 45);
+          balustrade.position.set(ex, 3.65, -132.5);
+          const handrail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 46), escRailMat);
+          handrail.rotation.x = Math.atan2(5.5, 45);
+          handrail.position.set(ex, 4.55, -132.5);
+          mapGroup.add(balustrade, handrail);
+        });
+
+        const upperDeck = new THREE.Mesh(new THREE.PlaneGeometry(24, 495), trackMat);
+        upperDeck.rotation.x = -Math.PI / 2;
+        upperDeck.position.set(0, 5.52, -402);
+        mapGroup.add(upperDeck);
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: cfg.wall, roughness: 0.55 });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: cfg.signs[0].accent,
+          emissive: cfg.signs[0].accent,
+          emissiveIntensity: 0.25,
+          roughness: 0.3
+        });
+
+        for (let i = 0; i < 21; i++) {
+          const z = -10 - i * 31;
+          const elev = getTrackElevation(z);
+          const cx = getTrackCenterX(z);
+          const s = cfg.signs[i % cfg.signs.length];
+
+          if (i % 2 === 0) {
+            const truss = new THREE.Mesh(new THREE.BoxGeometry(27, 0.8, 1.4), trimMat);
+            truss.position.set(cx, elev + 13.5, z);
+            mapGroup.add(truss);
+          }
+
+          [-13.5, 13.5].forEach((sx) => {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(2, 16, 30), wallMat);
+            wall.position.set(cx + sx, elev + 8, z);
+            const ledge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.6, 30), trimMat);
+            ledge.position.set(cx + (sx > 0 ? sx - 0.8 : sx + 0.8), elev + 4.4, z);
+            const sign = new THREE.Mesh(
+              new THREE.BoxGeometry(0.4, 2.4, 12),
+              new THREE.MeshBasicMaterial({ map: makeStoreSignTexture(s.name, s.accent) })
+            );
+            sign.position.set(cx + (sx > 0 ? sx - 1.2 : sx + 1.2), elev + 6.8, z);
+            mapGroup.add(wall, ledge, sign);
+          });
+        }
+
+        const archMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.4 });
+        const archL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 10, 1.5), archMat);
+        archL.position.set(-11, 5 + getTrackElevation(FINISH_Z), FINISH_Z);
+        const archR = new THREE.Mesh(new THREE.BoxGeometry(1.5, 10, 1.5), archMat);
+        archR.position.set(11, 5 + getTrackElevation(FINISH_Z), FINISH_Z);
+        const archTop = new THREE.Mesh(new THREE.BoxGeometry(24, 2.2, 1.2), archTopMat);
+        archTop.position.set(0, 9.6 + getTrackElevation(FINISH_Z), FINISH_Z);
+        const finishStrip = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), new THREE.MeshBasicMaterial({ color: '#34d399' }));
+        finishStrip.rotation.x = -Math.PI / 2;
+        finishStrip.position.set(0, 0.05 + getTrackElevation(FINISH_Z), FINISH_Z);
+        mapGroup.add(archL, archR, archTop, finishStrip);
+      }
+
+      // --- Detailed First-Person Shopping Cart & Articulated Arms ---
+      const cartGroup = new THREE.Group();
+      scene.add(cartGroup);
+
+      const gridTex = makeCartGridTexture();
+      const wireMat = new THREE.MeshStandardMaterial({
+        map: gridTex,
+        transparent: true,
+        opacity: 0.86,
+        metalness: 0.65,
+        roughness: 0.25,
+        side: THREE.DoubleSide
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.88, roughness: 0.18 });
+      const bumperMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.4 });
+
+      const basketFloor = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.08, 1.38), wireMat);
+      basketFloor.position.set(0, -0.68, -1.45);
+      const basketBack = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.72, 0.08), wireMat);
+      basketBack.position.set(0, -0.32, -0.78);
+      const basketFront = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.72, 0.08), wireMat);
+      basketFront.position.set(0, -0.32, -2.14);
+      const basketL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 1.38), wireMat);
+      basketL.position.set(-0.66, -0.32, -1.45);
+      const basketR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 1.38), wireMat);
+      basketR.position.set(0.66, -0.32, -1.45);
+      const topRim = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.08, 1.48), chromeMat);
+      topRim.position.set(0, 0.04, -1.45);
+      const childFlap = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.36, 0.06), wireMat);
+      childFlap.position.set(0, -0.22, -0.96);
+      childFlap.rotation.x = 0.25;
+      cartGroup.add(basketFloor, basketBack, basketFront, basketL, basketR, topRim, childFlap);
+
+      [[-0.7, -2.16], [0.7, -2.16], [-0.7, -0.76], [0.7, -0.76]].forEach(([bx, bz]) => {
+        const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), bumperMat);
+        bumper.position.set(bx, -0.66, bz);
+        cartGroup.add(bumper);
+      });
+
+      const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.54, 16), chromeMat);
+      handleBar.rotation.z = Math.PI / 2;
+      handleBar.position.set(0, -0.04, -0.66);
+      const gripMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.55 });
+      [-0.76, 0.76].forEach((gx) => {
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.18, 12), gripMat);
+        grip.rotation.z = Math.PI / 2;
+        grip.position.set(gx, -0.04, -0.66);
+        cartGroup.add(grip);
+      });
+      cartGroup.add(handleBar);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#f1c27d', roughness: 0.65 });
+      const cuffMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.45 });
+      const armL = new THREE.Group();
+      const armR = new THREE.Group();
+      [-0.48, 0.48].forEach((ax, i) => {
+        const armGroup = i === 0 ? armL : armR;
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.72, 12), skinMat);
+        forearm.rotation.x = Math.PI / 2.4;
+        forearm.position.set(ax, -0.26, -0.34);
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.115, 0.18, 12), cuffMat);
+        cuff.rotation.x = Math.PI / 2.4;
+        cuff.position.set(ax, -0.44, -0.08);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), skinMat);
+        hand.position.set(ax, -0.06, -0.66);
+        armGroup.add(forearm, cuff, hand);
+        cartGroup.add(armGroup);
+      });
+
+      // --- Deals (EDM Crates), Spikes & AI Bots ---
+      const DEALS_CATALOG = [
+        { name: 'OLED TV', value: 420, c1: '#0284c7', c2: '#38bdf8' },
+        { name: 'KICKS', value: 260, c1: '#ea580c', c2: '#facc15' },
+        { name: 'CONSOLE', value: 510, c1: '#7c3aed', c2: '#ec4899' },
+        { name: 'GPU RIG', value: 780, c1: '#0f766e', c2: '#34d399' },
+        { name: 'DRONE', value: 620, c1: '#b91c1c', c2: '#f472b6' },
+        { name: 'SYNTH', value: 690, c1: '#4338ca', c2: '#22d3ee' }
+      ];
+      const dealTextures = DEALS_CATALOG.map((d) => makeEdmBoxTexture(d.name, d.value, d.c1, d.c2));
+
+      let deals = [];
+      let spikes = [];
+      let bots = [];
+
+      function spawnDeals() {
+        deals.forEach((d) => scene.remove(d.group));
+        deals = [];
+        for (let i = 0; i < 54; i++) {
+          const z = -16 - i * 11;
+          const cx = getTrackCenterX(z);
+          const elev = getTrackElevation(z);
+          const laneX = [-6.5, -2.2, 2.2, 6.5][i % 4];
+          const item = DEALS_CATALOG[i % DEALS_CATALOG.length];
+          const tex = dealTextures[i % dealTextures.length];
+
+          const group = new THREE.Group();
+          const box = new THREE.Mesh(
+            new THREE.BoxGeometry(1.5, 1.4, 1.5),
+            new THREE.MeshStandardMaterial({ map: tex, roughness: 0.28, metalness: 0.25 })
+          );
+          const ribbon = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 0.18, 1.6),
+            new THREE.MeshStandardMaterial({ color: '#fde047', emissive: '#f59e0b', emissiveIntensity: 0.45 })
+          );
+          const halo = new THREE.Mesh(
+            new THREE.TorusGeometry(1.15, 0.05, 8, 24),
+            new THREE.MeshBasicMaterial({ color: item.c2, wireframe: true })
+          );
+          halo.rotation.x = Math.PI / 2;
+          halo.position.y = 0.95;
+          group.add(box, ribbon, halo);
+          group.position.set(cx + laneX, elev + 1.0, z);
+          scene.add(group);
+          deals.push({ group, halo, item, taken: false });
+        }
+      }
+
+      function spawnSpikes() {
+        spikes.forEach((s) => scene.remove(s.group));
+        spikes = [];
+        const spikeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.9, roughness: 0.2 });
+        const baseMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 });
+        for (let i = 0; i < 32; i++) {
+          const z = -34 - i * 18;
+          const cx = getTrackCenterX(z);
+          const elev = getTrackElevation(z);
+          const laneX = [-5.5, 0, 5.5][(i * 2) % 3];
+          const group = new THREE.Group();
+          const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 1.8), baseMat);
+          group.add(base);
+          for (let k = -2; k <= 2; k++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 6), spikeMat);
+            cone.position.set(k * 0.48, 0.42, 0);
+            group.add(cone);
+          }
+          group.position.set(cx + laneX, elev + 0.08, z);
+          scene.add(group);
+          spikes.push({ group, hit: false });
+        }
+      }
+
+      function spawnBots() {
+        bots.forEach((b) => scene.remove(b.mesh));
+        bots = [];
+        const colors = ['#f43f5e', '#38bdf8', '#a855f7'];
+        for (let i = 0; i < 3; i++) {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 1.3, 1.9),
+            new THREE.MeshStandardMaterial({ color: colors[i], roughness: 0.35 })
+          );
+          const z = -8 - i * 2.5;
+          mesh.position.set((i - 1) * 3.4, 0.85, z);
+          scene.add(mesh);
+          bots.push({
+            mesh,
+            z,
+            laneOffset: (i - 1) * 3.4,
+            speed: 19.5 + i * 1.4
+          });
+        }
+      }
+
+      // --- Upgrades, Mansions & Persistence ---
+      const UPGRADES = [
+        { id: 'speed', name: 'Turbo Wheels', desc: '+Cart Speed', baseCost: 250, maxLv: 6 },
+        { id: 'turns', name: 'Pro Casters', desc: '+Sharper Turns', baseCost: 220, maxLv: 6 },
+        { id: 'flip', name: 'Resell Flipper', desc: '+0.08× Flip', baseCost: 350, maxLv: 6 },
+        { id: 'magnet', name: 'Deal Magnet', desc: '+Pickup Range', baseCost: 300, maxLv: 6 },
+        { id: 'scanner', name: 'Laser Scanner', desc: '+12% Deal Value', baseCost: 420, maxLv: 6 },
+        { id: 'spikes', name: 'Spike Guard', desc: 'Less Spike Slow', baseCost: 320, maxLv: 5 }
+      ];
+
+      const MANSIONS = [
+        { id: 'villa', name: 'Lakeside Villa', tag: 'Pool + Garage', price: 75000, bonus: '+5% Flip' },
+        { id: 'penthouse', name: 'Sky Penthouse', tag: 'Helipad View', price: 250000, bonus: '+12% Flip' },
+        { id: 'citadel', name: 'Gold Citadel', tag: 'Private Vault', price: 850000, bonus: '+25% Flip' }
+      ];
+
+      let savedUpgrades = { speed: 0, turns: 0, flip: 0, magnet: 0, scanner: 0, spikes: 0 };
+      try { savedUpgrades = { ...savedUpgrades, ...JSON.parse(localStorage.getItem('bfm_upgrades') || '{}') }; } catch (_) {}
+      let savedMansions = [];
+      try { savedMansions = JSON.parse(localStorage.getItem('bfm_mansions') || '[]'); } catch (_) {}
+
+      const state = {
+        running: false,
+        bankroll: Number(localStorage.getItem('bfm_bankroll') || 0),
+        upgrades: savedUpgrades,
+        mansions: Array.isArray(savedMansions) ? savedMansions : [],
+        cash: 0,
+        scans: 0,
+        timeLeft: 135,
+        speed: 0,
+        boost: 35,
+        boosting: false,
+        placeText: '1st / 4',
+        lastResell: 0
+      };
+
+      function getMansionFlipBonus() {
+        let bonus = 0;
+        for (const id of state.mansions) {
+          if (id === 'villa') bonus += 0.05;
+          if (id === 'penthouse') bonus += 0.12;
+          if (id === 'citadel') bonus += 0.25;
+        }
+        return bonus;
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem('bfm_bankroll', String(Math.round(state.bankroll)));
+          localStorage.setItem('bfm_upgrades', JSON.stringify(state.upgrades));
+          localStorage.setItem('bfm_mansions', JSON.stringify(state.mansions));
+        } catch (_) {}
+      }
+
+      function getUpgradeCost(u) {
+        const lv = state.upgrades[u.id] || 0;
+        return Math.round(u.baseCost * Math.pow(1.55, lv));
+      }
+
+      function renderUpgradePreview() {
+        const el = document.getElementById('upgrade-preview');
+        if (!el) return;
+        const speedPct = Math.round((1 + (state.upgrades.speed || 0) * 0.09) * 100);
+        const turnPct = Math.round((1 + (state.upgrades.turns || 0) * 0.144) * 100);
+        const flipMult = (1.15 + (state.upgrades.flip || 0) * 0.08 + getMansionFlipBonus()).toFixed(2);
+        const magDist = (1.9 + (state.upgrades.magnet || 0) * 0.45).toFixed(1);
+        const scanPct = Math.round((state.upgrades.scanner || 0) * 12);
+        const guardPct = Math.min(88, Math.round((0.45 + (state.upgrades.spikes || 0) * 0.09) * 100));
+
+        const stats = [
+          ['Speed', speedPct + '%'],
+          ['Turns', turnPct + '%'],
+          ['Flip', flipMult + '×'],
+          ['Magnet', magDist + 'm'],
+          ['Scan', '+' + scanPct + '%'],
+          ['Guard', guardPct + '%']
+        ];
+        el.innerHTML = stats.map(([k, v]) => `
+          <div class="rounded-xl bg-slate-950/60 border border-white/10 px-2.5 py-1.5 text-center">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">${k}</div>
+            <div class="text-xs font-black text-cyan-300">${v}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderUpgradeShop() {
+        const bankEl = document.getElementById('home-bankroll');
+        const list = document.getElementById('upgrade-list');
+        if (bankEl) bankEl.textContent = '$' + Math.round(state.bankroll).toLocaleString();
+        if (!list) return;
+        list.innerHTML = '';
+
+        UPGRADES.forEach((u) => {
+          const lv = state.upgrades[u.id] || 0;
+          const maxed = lv >= u.maxLv;
+          const cost = getUpgradeCost(u);
+          const canAfford = !maxed && state.bankroll >= cost;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !canAfford;
+          btn.className = `rounded-xl px-3 py-2 text-left border transition ${
+            maxed
+              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 cursor-default'
+              : canAfford
+                ? 'bg-white/10 hover:bg-amber-400/20 border-amber-300/40 text-white cursor-pointer'
+                : 'bg-white/5 border-white/10 text-slate-400 opacity-70 cursor-not-allowed'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-black">
+              <span>${u.name} <span class="text-amber-300">Lv.${lv}/${u.maxLv}</span></span>
+              <span class="${maxed ? 'text-emerald-300' : 'text-amber-300'}">${maxed ? 'MAX' : '$' + cost.toLocaleString()}</span>
+            </div>
+            <div class="text-[10px] text-slate-300">${u.desc}</div>
+          `;
+          btn.addEventListener('click', () => {
+            if (maxed || state.bankroll < cost) return;
+            state.bankroll -= cost;
+            state.upgrades[u.id] = lv + 1;
+            saveData();
+            beep(880, 'triangle', 0.12, 0.1);
+            renderUpgradeShop();
+          });
+          list.appendChild(btn);
+        });
+        renderUpgradePreview();
+      }
+
+      function renderMansionMarket() {
+        const list = document.getElementById('mansion-list');
+        const ownedEl = document.getElementById('mansion-owned');
+        if (!list) return;
+        const top = MANSIONS.slice().reverse().find((m) => state.mansions.includes(m.id));
+        if (ownedEl) ownedEl.textContent = top ? `Estate: ${top.name}` : 'Estate: None';
+        list.innerHTML = '';
+
+        MANSIONS.forEach((m) => {
+          const owned = state.mansions.includes(m.id);
+          const canAfford = !owned && state.bankroll >= m.price;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = owned || !canAfford;
+          btn.className = `rounded-xl px-3 py-2 text-left border transition ${
+            owned
+              ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 cursor-default'
+              : canAfford
+                ? 'bg-white/10 hover:bg-emerald-400/20 border-emerald-300/40 text-white cursor-pointer'
+                : 'bg-white/5 border-white/10 text-slate-400 opacity-70 cursor-not-allowed'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-black">
+              <span>${m.name}</span>
+              <span>${owned ? 'OWNED' : '$' + m.price.toLocaleString()}</span>
+            </div>
+            <div class="text-[10px] text-slate-300">${m.tag} • ${m.bonus}</div>
+          `;
+          btn.addEventListener('click', () => {
+            if (owned || state.bankroll < m.price) return;
+            state.bankroll -= m.price;
+            state.mansions.push(m.id);
+            saveData();
+            beep(1040, 'triangle', 0.16, 0.11);
+            renderUpgradeShop();
+            renderMansionMarket();
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      function renderMapSelector() {
+        const list = document.getElementById('map-list');
+        const label = document.getElementById('active-map-label');
+        if (label) label.textContent = activeMap.name;
+        if (!list) return;
+        list.innerHTML = '';
+
+        MAPS.forEach((m) => {
+          const selected = activeMap.id === m.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `rounded-xl px-2.5 py-2 text-left border transition cursor-pointer ${
+            selected
+              ? 'bg-sky-400/20 border-sky-300 text-white'
+              : 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-300'
+          }`;
+          btn.innerHTML = `
+            <div class="text-xs font-black truncate">${m.name}</div>
+            <div class="text-[10px] text-slate-400 truncate">${m.tag}</div>
+          `;
+          btn.addEventListener('click', () => {
+            buildMallMap(m);
+            spawnDeals();
+            spawnSpikes();
+            spawnBots();
+            renderMapSelector();
+            beep(660, 'triangle', 0.08, 0.08);
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      // --- Input Handling ---
+      const keys = { up: false, down: false, left: false, right: false, boost: false };
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+        if (e.code === 'Space') { e.preventDefault(); keys.boost = true; }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+        if (e.code === 'Space') keys.boost = false;
+      });
+
+      const bindTouch = (id, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; }, { passive: false });
+        el.addEventListener('touchend', () => { keys[key] = false; });
+        el.addEventListener('touchcancel', () => { keys[key] = false; });
+      };
+      bindTouch('touch-left', 'left');
+      bindTouch('touch-right', 'right');
+      bindTouch('touch-boost', 'boost');
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // --- Race Lifecycle ---
+      function resetRace() {
+        camera.position.set(0, getTrackElevation(0) + 3.1, 0);
+        state.cash = 0;
+        state.scans = 0;
+        state.timeLeft = 135;
+        state.speed = 18;
+        state.boost = 35;
+        state.boosting = false;
+        spawnDeals();
+        spawnSpikes();
+        spawnBots();
+      }
+
+      function startRace() {
+        resetRace();
+        state.running = true;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('flex');
+        updateHud();
+        beep(740, 'triangle', 0.14, 0.09);
+      }
+
+      function finishRace(title = 'RUN COMPLETE') {
+        state.running = false;
+        const paid = Math.round(state.cash);
+        const mult = 1.15 + (state.upgrades.flip || 0) * 0.08 + getMansionFlipBonus();
+        const resell = Math.round(paid * mult);
+        state.lastResell = resell;
+
+        document.getElementById('end-title').textContent = title;
+        document.getElementById('end-subtotal').textContent = '$' + paid.toLocaleString();
+        document.getElementById('end-resell').textContent = '$' + resell.toLocaleString() + ` (${mult.toFixed(2)}×)`;
+        const endEl = document.getElementById('end-screen');
+        endEl.classList.remove('hidden');
+        endEl.classList.add('flex');
+      }
+
+      function claimResell() {
+        state.bankroll += state.lastResell || 0;
+        state.lastResell = 0;
+        saveData();
+        renderUpgradeShop();
+        renderMansionMarket();
+        updateHud();
+      }
+
+      document.getElementById('btn-start').addEventListener('click', startRace);
+      document.getElementById('btn-claim').addEventListener('click', () => {
+        claimResell();
+        startRace();
+      });
+      document.getElementById('btn-home').addEventListener('click', () => {
+        claimResell();
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('flex');
+        renderMapSelector();
+        renderUpgradeShop();
+        renderMansionMarket();
+        document.getElementById('start-screen').classList.remove('hidden');
+      });
+
+      function updateHud() {
+        document.getElementById('hud-cash').textContent = '$' + Math.round(state.cash).toLocaleString();
+        document.getElementById('hud-bankroll').textContent = '$' + Math.round(state.bankroll).toLocaleString();
+        document.getElementById('hud-scans').textContent = String(state.scans);
+        document.getElementById('hud-place').textContent = state.placeText;
+        document.getElementById('hud-time').textContent = Math.max(0, Math.ceil(state.timeLeft)) + 's';
+        const pct = Math.round(state.boost);
+        document.getElementById('hud-boost-txt').textContent = pct + '%';
+        document.getElementById('hud-boost-bar').style.width = pct + '%';
+      }
+
+      // --- Main Loop ---
+      let lastTime = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        escalatorTex.offset.y -= dt * 1.6;
+
+        // Animate EDM halos
+        for (let i = 0; i < deals.length; i++) {
+          const d = deals[i];
+          if (!d.taken) {
+            d.halo.rotation.z += dt * 2.4;
+            d.group.position.y += Math.sin(now * 0.004 + i) * 0.003;
+          }
+        }
+
+        if (state.running) {
+          state.timeLeft -= dt;
+
+          const speedMult = 1 + (state.upgrades.speed || 0) * 0.09;
+          const turnMult = 1 + (state.upgrades.turns || 0) * 0.144;
+
+          if (keys.boost && state.boost > 4) {
+            state.boosting = true;
+            state.boost = Math.max(0, state.boost - 28 * dt);
+          } else {
+            state.boosting = false;
+            state.boost = Math.min(100, state.boost + 11 * dt);
+          }
+
+          const targetSpeed = (keys.down ? 10 : keys.up ? 31 : 24) * speedMult * (state.boosting ? 1.42 : 1);
+          state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 6);
+
+          const steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+          camera.position.x += steer * 13.5 * turnMult * dt;
+          camera.position.z -= state.speed * dt;
+
+          const centerX = getTrackCenterX(camera.position.z);
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, centerX - 9.4, centerX + 9.4);
+          camera.position.y = getTrackElevation(camera.position.z) + 3.1;
+
+          // Deal pickup with Magnet upgrade
+          const magRange = 1.9 + (state.upgrades.magnet || 0) * 0.45;
+          for (const d of deals) {
+            if (d.taken) continue;
+            const dx = d.group.position.x - camera.position.x;
+            const dz = d.group.position.z - camera.position.z;
+            if (Math.abs(dx) < magRange && Math.abs(dz) < magRange) {
+              d.taken = true;
+              d.group.visible = false;
+              const bonusValue = Math.round(d.item.value * (1 + (state.upgrades.scanner || 0) * 0.12));
+              state.scans++;
+              state.cash += bonusValue;
+              state.boost = Math.min(100, state.boost + 18);
+              beep(920, 'triangle', 0.08, 0.09);
+              showToast(`+${d.item.name} ($${bonusValue})`);
+            }
+          }
+
+          // Spike collision with Spike Guard upgrade
+          for (const s of spikes) {
+            if (s.hit) continue;
+            if (Math.abs(camera.position.x - s.group.position.x) < 1.8 && Math.abs(camera.position.z - s.group.position.z) < 1.8) {
+              s.hit = true;
+              if (state.boosting) {
+                showToast('SMASHED SPIKES!');
+                beep(240, 'square', 0.1, 0.08);
+              } else {
+                const slowKeep = Math.min(0.88, 0.45 + (state.upgrades.spikes || 0) * 0.09);
+                state.speed = Math.max(6, state.speed * slowKeep);
+                showToast('SPIKES! SLOWED DOWN');
+                beep(150, 'sawtooth', 0.16, 0.09);
+              }
+            }
+          }
+
+          // AI Bots & Placement
+          let ahead = 0;
+          for (const b of bots) {
+            b.z -= b.speed * dt;
+            const bx = getTrackCenterX(b.z) + b.laneOffset;
+            b.mesh.position.set(bx, getTrackElevation(b.z) + 0.85, b.z);
+            if (b.z < camera.position.z) ahead++;
+          }
+          const ordinals = ['1st', '2nd', '3rd', '4th'];
+          state.placeText = `${ordinals[ahead] || '4th'} / 4`;
+
+          if (camera.position.z <= FINISH_Z) {
+            finishRace('CHECKOUT REACHED!');
+          } else if (state.timeLeft <= 0) {
+            finishRace("TIME'S UP!");
+          }
+          updateHud();
+        } else {
+          // Gentle idle showcase sway on Home Menu
+          const t = now * 0.0005;
+          camera.position.set(Math.sin(t) * 2.2, 2.5, -14);
+        }
+
+        // Smooth camera framing (no forced banking/roll)
+        const targetFov = state.boosting ? 82 : 74;
+        if (Math.abs(camera.fov - targetFov) > 0.1) {
+          camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 8);
+          camera.updateProjectionMatrix();
+        }
+        const lookZ = camera.position.z - 42;
+        const lookX = THREE.MathUtils.lerp(camera.position.x, getTrackCenterX(lookZ), 0.45);
+        camera.lookAt(lookX, getTrackElevation(lookZ) + 2.35, lookZ);
+
+        // Attach first-person cart & arms to camera
+        cartGroup.position.copy(camera.position);
+        cartGroup.rotation.y = Math.atan2(lookX - camera.position.x, camera.position.z - lookZ);
+        cartGroup.position.y -= 0.45;
+        const bob = state.running ? Math.sin(now * 0.015 * (state.speed / 20)) * 0.035 : 0;
+        cartGroup.position.y += bob;
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      // --- Init ---
+      buildMallMap(MAPS[0]);
+      spawnDeals();
+      spawnSpikes();
+      spawnBots();
+      renderMapSelector();
+      renderUpgradeShop();
+      renderMansionMarket();
+      updateHud();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
