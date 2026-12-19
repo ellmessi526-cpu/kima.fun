@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SLEIGH RUSH 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --glass: rgba(9, 17, 36, 0.64);
+      --glass-border: rgba(226, 232, 240, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050b1f;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .font-festive {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .festive-btn {
+      border-radius: 14px;
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .festive-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .festive-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #dc2626 0%, #f59e0b 55%, #10b981 100%);
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.35);
+    }
+
+    .touch-btn {
+      background: rgba(10, 20, 42, 0.68);
+      border: 1px solid rgba(226, 232, 240, 0.3);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .touch-btn:active {
+      transform: scale(0.92);
+      background: rgba(251, 191, 36, 0.24);
+      border-color: rgba(251, 191, 36, 0.85);
+    }
+
+    #boost-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(circle at center, transparent 48%, rgba(52, 211, 153, 0.16) 78%, rgba(251, 191, 36, 0.36) 100%);
+      z-index: 5;
+    }
+
+    #overdrive-lines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      background: repeating-conic-gradient(
+        from 0deg at 50% 50%,
+        rgba(254, 240, 138, 0.16) 0deg 1.2deg,
+        transparent 1.2deg 9deg
+      );
+      mask-image: radial-gradient(circle at center, transparent 44%, black 78%);
+      -webkit-mask-image: radial-gradient(circle at center, transparent 44%, black 78%);
+      z-index: 6;
+    }
+
+    #hit-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      background: radial-gradient(circle at center, rgba(239, 68, 68, 0.08) 38%, rgba(239, 68, 68, 0.58) 100%);
+      z-index: 10;
+    }
+
+    .callout-pop {
+      animation: calloutPop 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes calloutPop {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); }
+      20% { opacity: 1; transform: translate(-50%, 0px) scale(1.05); }
+      80% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -28px) scale(0.95); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Screen Effects -->
+  <div id="boost-vignette"></div>
+  <div id="overdrive-lines"></div>
+  <div id="hit-vignette"></div>
+
+  <!-- Floating Bonus / Near-Miss Callouts -->
+  <div id="callout-layer" class="fixed top-24 left-1/2 -translate-x-1/2 pointer-events-none z-20"></div>
+
+  <!-- Top HUD -->
+  <header class="fixed top-0 inset-x-0 z-20 p-3 sm:p-4 flex items-start justify-between gap-2.5 pointer-events-none">
+    <!-- Score, Best, Gifts -->
+    <div class="glass px-3.5 py-2 sm:px-5 sm:py-2.5 flex items-center gap-3.5 sm:gap-5">
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.2em] text-amber-300/85 font-semibold">Score</div>
+        <div id="hud-score" class="font-festive text-xl sm:text-2xl font-black text-white tabular-nums">0</div>
+      </div>
+      <div class="h-7 w-px bg-slate-600/60"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.2em] text-emerald-300/85 font-semibold">Gifts</div>
+        <div id="hud-gifts" class="font-festive text-lg sm:text-xl font-black text-emerald-200 tabular-nums">0</div>
+      </div>
+      <div class="h-7 w-px bg-slate-600/60 hidden sm:block"></div>
+      <div class="hidden sm:block">
+        <div class="text-[10px] uppercase tracking-[0.2em] text-sky-200/75 font-semibold">Best</div>
+        <div id="hud-best" class="font-festive text-base font-bold text-sky-100 tabular-nums">0</div>
+      </div>
+      <div class="flex flex-col gap-1">
+        <div id="combo-badge" class="hidden items-center px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 font-festive text-xs font-black">
+          x<span id="hud-combo">1</span>
+        </div>
+        <div id="combo-bar-wrap" class="hidden w-14 h-1.5 rounded-full bg-slate-800/90 overflow-hidden border border-slate-700/80">
+          <div id="combo-bar" class="h-full bg-gradient-to-r from-amber-300 to-rose-400" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Hearts, Overdrive & Power-ups -->
+    <div class="hidden md:flex glass px-4 py-2 items-center gap-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.2em] text-rose-200/80 font-semibold mb-0.5">Hearts</div>
+        <div id="hud-hearts" class="flex items-center gap-1 text-base leading-none"></div>
+      </div>
+      <div class="h-7 w-px bg-slate-600/60"></div>
+      <div class="w-32">
+        <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-amber-200/90 font-semibold mb-1">
+          <span>Overdrive</span>
+          <span id="hud-od-pct">0%</span>
+        </div>
+        <div class="h-2 rounded-full bg-slate-900/90 border border-amber-300/35 overflow-hidden">
+          <div id="hud-od-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-400 transition-all duration-100" style="width:0%"></div>
+        </div>
+      </div>
+      <button id="btn-overdrive" disabled class="pointer-events-auto px-3 py-1.5 rounded-lg font-festive text-[11px] font-black tracking-wider bg-slate-800/80 border border-slate-600 text-slate-400 transition disabled:opacity-60">
+        SHIFT
+      </button>
+      <div id="hud-buffs" class="flex items-center gap-1.5 text-xs"></div>
+    </div>
+
+    <!-- Utility Buttons -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-shop" title="Holiday Shop" class="glass px-3 py-2 text-xs font-semibold text-amber-200 hover:border-amber-300/60 transition flex items-center gap-1.5">
+        <span>🛍️</span>
+        <span class="hidden sm:inline">Shop</span>
+      </button>
+      <button id="btn-chimes" title="Toggle Festive Chimes" class="glass px-3 py-2 text-xs font-semibold text-amber-100 hover:border-amber-300/60 transition flex items-center gap-1.5">
+        <span>🔔</span>
+        <span id="chimes-label" class="hidden sm:inline">Chimes</span>
+      </button>
+      <button id="btn-mute" title="Mute / Unmute SFX (M)" class="glass px-3 py-2 text-xs font-semibold text-slate-100 hover:border-sky-300/60 transition">
+        <span id="mute-icon">🔊</span>
+      </button>
+      <button id="btn-pause" title="Pause (P / Esc)" class="glass px-3 py-2 text-xs font-semibold text-slate-100 hover:border-amber-300/60 transition">
+        ⏸
+      </button>
+      <button id="btn-restart" title="Restart (R)" class="glass px-3 py-2 text-xs font-semibold text-slate-100 hover:border-rose-300/60 transition">
+        ↻
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Hearts, Overdrive & Pace Strip -->
+  <div class="md:hidden fixed top-[74px] inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+    <div id="hud-hearts-mobile" class="glass px-2.5 py-1 flex items-center gap-1 text-sm"></div>
+    <button id="btn-overdrive-mobile" disabled class="pointer-events-auto glass px-2.5 py-1 font-festive text-[10px] font-black text-amber-200 border-amber-300/40 disabled:opacity-50">
+      OD <span id="hud-od-pct-mobile">0%</span>
+    </button>
+    <div class="glass px-2.5 py-1 font-festive text-[11px] font-bold text-amber-200">
+      <span id="hud-speed-mobile">0</span> KTS
+    </div>
+  </div>
+
+  <!-- On-Screen Touch / Action Controls -->
+  <div id="touch-controls" class="fixed bottom-4 inset-x-4 z-20 flex items-end justify-between pointer-events-none sm:opacity-80 hover:opacity-100 transition-opacity">
+    <div class="flex items-center gap-2.5 pointer-events-auto">
+      <button id="pad-left" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center text-2xl font-bold text-sky-100" aria-label="Move Left">◀</button>
+      <button id="pad-right" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center text-2xl font-bold text-sky-100" aria-label="Move Right">▶</button>
+    </div>
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="pad-od" class="touch-btn px-3.5 h-14 sm:h-16 flex items-center justify-center font-festive text-[11px] font-black tracking-wider text-amber-200" aria-label="Overdrive">RUSH</button>
+      <button id="pad-duck" class="touch-btn px-4 h-14 sm:h-16 flex items-center justify-center font-festive text-xs font-black tracking-wider text-sky-200" aria-label="Duck">DUCK</button>
+      <button id="pad-jump" class="touch-btn px-5 h-14 sm:h-16 flex items-center justify-center font-festive text-xs font-black tracking-wider text-amber-200" aria-label="Jump">JUMP</button>
+    </div>
+  </div>
+
+  <!-- START OVERLAY -->
+  <div id="start-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="glass w-full max-w-xl p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs font-semibold tracking-widest uppercase mb-3">
+        <span>✦</span> Alpine Midnight Run <span>✦</span>
+      </div>
+      <h1 class="font-festive text-4xl sm:text-5xl font-black tracking-wide bg-gradient-to-r from-amber-200 via-white to-emerald-200 bg-clip-text text-transparent mb-2">
+        SLEIGH RUSH 3D
+      </h1>
+      <p class="text-slate-200/90 text-sm sm:text-base max-w-md mx-auto mb-5">
+        Dash through snowy pine lanes, leap snowmen &amp; candy barriers, duck under icicle arches, trigger Jingle Overdrive, and gather gifts before midnight!
+      </p>
+
+      <!-- Records Strip -->
+      <div class="grid grid-cols-3 gap-2.5 mb-5">
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/70">
+          <div class="text-[10px] uppercase tracking-widest text-amber-300/80">Personal Best</div>
+          <div id="menu-best-score" class="font-festive text-lg sm:text-xl font-black text-white">0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/70">
+          <div class="text-[10px] uppercase tracking-widest text-emerald-300/80">Best Gifts</div>
+          <div id="menu-best-gifts" class="font-festive text-lg sm:text-xl font-black text-emerald-200">0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/70">
+          <div class="text-[10px] uppercase tracking-widest text-rose-300/80">High Score</div>
+          <div id="menu-high-score" class="font-festive text-lg sm:text-xl font-black text-amber-300">0</div>
+        </div>
+      </div>
+
+      <!-- Compact Top 3 High Scores -->
+      <div class="mb-4 p-3 rounded-xl bg-slate-900/55 border border-slate-800 text-left">
+        <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-amber-200/85 font-semibold mb-1.5">
+          <span>🏆 Holiday High Scores</span>
+          <span class="text-slate-400">Personal Best: x<span id="menu-best-combo">1</span></span>
+        </div>
+        <div id="menu-leaderboard" class="space-y-1 text-xs text-slate-200"></div>
+      </div>
+
+      <!-- Pilot Name Input -->
+      <div class="mb-4 text-left">
+        <label for="pilot-name-input" class="block text-[10px] uppercase tracking-[0.2em] text-amber-200/85 font-semibold mb-1.5">
+          Sleigh Pilot Name
+        </label>
+        <input
+          id="pilot-name-input"
+          type="text"
+          maxlength="14"
+          placeholder="Enter your name..."
+          autocomplete="off"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 focus:border-amber-300 focus:outline-none font-festive text-sm font-bold text-white placeholder:text-slate-500"
+        />
+      </div>
+
+      <!-- Pace Selector -->
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        <button data-diff="cozy" class="diff-btn py-2.5 px-2 rounded-xl font-festive text-xs font-bold bg-slate-900/70 border border-slate-700 text-slate-200">COZY</button>
+        <button data-diff="classic" class="diff-btn py-2.5 px-2 rounded-xl font-festive text-xs font-bold bg-amber-400/25 border border-amber-300 text-amber-100">CLASSIC</button>
+        <button data-diff="blizzard" class="diff-btn py-2.5 px-2 rounded-xl font-festive text-xs font-bold bg-slate-900/70 border border-slate-700 text-slate-200">BLIZZARD</button>
+      </div>
+
+      <!-- Controls Hint -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-200 mb-6">
+        <div class="p-2 rounded-lg bg-slate-900/50 border border-slate-800">
+          <div class="font-festive text-amber-300 font-bold">A/D · ◀/▶</div>
+          <div class="text-[11px] text-slate-300">3 Lanes · Swipe</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/50 border border-slate-800">
+          <div class="font-festive text-emerald-300 font-bold">W / ▲ / SPACE</div>
+          <div class="text-[11px] text-slate-300">Jump · S/▼ Duck</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/50 border border-slate-800">
+          <div class="font-festive text-rose-300 font-bold">SHIFT / E</div>
+          <div class="text-[11px] text-slate-300">Jingle Overdrive</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/50 border border-slate-800">
+          <div class="font-festive text-sky-300 font-bold">P · M · R</div>
+          <div class="text-[11px] text-slate-300">Pause · Mute · Reset</div>
+        </div>
+      </div>
+
+      <button id="btn-start" class="festive-btn btn-gold w-full py-4 text-base sm:text-lg text-white">
+        START SLEIGH RUN
+      </button>
+      <button id="btn-menu-shop" class="festive-btn w-full mt-2.5 py-3 text-sm bg-slate-900/80 border border-amber-300/45 text-amber-200">
+        🛍️ OPEN HOLIDAY SHOP
+      </button>
+    </div>
+  </div>
+
+  <!-- HOLIDAY SHOP OVERLAY -->
+  <div id="shop-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="glass w-full max-w-xl p-5 sm:p-7 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.22em] text-amber-300/85 font-semibold">North Pole Outfitter</div>
+          <h2 class="font-festive text-2xl sm:text-3xl font-black text-white">HOLIDAY SHOP</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/45 font-festive text-sm font-black text-emerald-200">
+            🎁 <span id="shop-gifts">0</span>
+          </div>
+          <button id="btn-shop-close" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold">✕</button>
+        </div>
+      </div>
+
+      <div class="text-xs uppercase tracking-[0.18em] text-amber-200/80 font-semibold mb-2">Sleigh Skins</div>
+      <div id="shop-skins" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5"></div>
+
+      <div class="text-xs uppercase tracking-[0.18em] text-sky-200/80 font-semibold mb-2">Reindeer Nose Glow</div>
+      <div id="shop-noses" class="grid grid-cols-3 gap-2.5 mb-5"></div>
+
+      <div class="text-xs uppercase tracking-[0.18em] text-emerald-200/80 font-semibold mb-2">Run Upgrades</div>
+      <div id="shop-upgrades" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5"></div>
+
+      <button id="btn-shop-done" class="festive-btn btn-gold w-full py-3 text-sm text-white">BACK TO RUN</button>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass w-full max-w-sm p-7 text-center">
+      <h2 class="font-festive text-3xl font-black text-amber-200 mb-2">PAUSED</h2>
+      <p class="text-slate-300 text-sm mb-6">Press <span class="text-amber-200 font-semibold">P</span> or <span class="text-amber-200 font-semibold">Esc</span> to continue.</p>
+      <div class="flex flex-col gap-3">
+        <button id="btn-resume" class="festive-btn btn-gold py-3 text-sm text-white">RESUME</button>
+        <button id="btn-pause-restart" class="festive-btn py-3 text-sm bg-slate-800 border border-slate-600 text-slate-100">RESTART (R)</button>
+        <button id="btn-pause-menu" class="festive-btn py-2.5 text-xs bg-slate-900/80 border border-slate-700 text-slate-300">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="gameover-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md">
+    <div class="glass w-full max-w-md p-6 sm:p-8 text-center">
+      <div id="record-banner" class="hidden inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 font-festive text-xs font-black mb-2">
+        ★ NEW HOLIDAY RECORD ★
+      </div>
+      <h2 class="font-festive text-3xl sm:text-4xl font-black text-white mb-4">RUN COMPLETE</h2>
+
+      <div class="grid grid-cols-2 gap-3 mb-6 text-left">
+        <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-[10px] uppercase tracking-widest text-amber-300/80">Final Score</div>
+          <div id="go-score" class="font-festive text-2xl font-black text-amber-200">0</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-[10px] uppercase tracking-widest text-emerald-300/80">Gifts Collected</div>
+          <div id="go-gifts" class="font-festive text-2xl font-black text-emerald-200">0</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-[10px] uppercase tracking-widest text-sky-300/80">Distance &amp; Best</div>
+          <div class="font-festive text-base font-bold text-sky-100">
+            <span id="go-distance">0m</span> · <span id="go-best">0</span>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-[10px] uppercase tracking-widest text-rose-300/80">Max Combo &amp; Gifts</div>
+          <div class="font-festive text-base font-bold text-rose-200">
+            x<span id="go-combo">1</span> · Best <span id="go-best-gifts">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button id="btn-retry" class="festive-btn btn-gold flex-1 py-3.5 text-sm text-white">RIDE AGAIN (R)</button>
+        <button id="btn-menu" class="festive-btn px-5 py-3.5 text-sm bg-slate-800 border border-slate-600 text-slate-100">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. PROCEDURAL WEB AUDIO ENGINE (BELLS, CHIMES, WHOOSHES, THUDS)
+      // =========================================================================
+      class HolidayAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.chimesOn = false;
+          this.timer = null;
+          this.step = 0;
+        }
+
+        ensure() {
+          if (!this.ctx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) this.ctx = new Ctx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          if (this.muted) this.stopChimes();
+          else if (this.chimesOn && state.phase === 'playing') this.startChimes();
+          return this.muted;
+        }
+
+        toggleChimes() {
+          this.chimesOn = !this.chimesOn;
+          if (this.chimesOn && !this.muted) {
+            this.ensure();
+            if (state.phase === 'playing') this.startChimes();
+          } else {
+            this.stopChimes();
+          }
+          return this.chimesOn;
+        }
+
+        bellNote(freq, vol, dur, when) {
+          if (!this.ctx || this.muted) return;
+          const osc = this.ctx.createOscillator();
+          const overtone = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, when);
+          overtone.type = 'triangle';
+          overtone.frequency.setValueAtTime(freq * 2.0, when);
+
+          const overGain = this.ctx.createGain();
+          overGain.gain.setValueAtTime(vol * 0.25, when);
+
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(vol, when + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+
+          osc.connect(gain);
+          overtone.connect(overGain);
+          overGain.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(when);
+          overtone.start(when);
+          osc.stop(when + dur + 0.02);
+          overtone.stop(when + dur + 0.02);
+        }
+
+        startChimes() {
+          this.stopChimes();
+          const pattern = [659.25, 659.25, 659.25, 523.25, 783.99, 659.25, 587.33, 493.88];
+          this.timer = setInterval(() => {
+            if (this.muted || !this.chimesOn || !this.ctx || state.phase !== 'playing') return;
+            this.bellNote(pattern[this.step % pattern.length], 0.04, 0.35, this.ctx.currentTime);
+            this.step++;
+          }, 270);
+        }
+
+        stopChimes() {
+          if (this.timer) {
+            clearInterval(this.timer);
+            this.timer = null;
+          }
+        }
+
+        playSleighBells(pitchBoost = 0) {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [1318.5, 1567.98, 1975.53].forEach((f, i) => {
+            this.bellNote(f * (1 + pitchBoost * 0.06), 0.055, 0.16, now + i * 0.032);
+          });
+        }
+
+        playGiftJingle(combo) {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const base = 784 + Math.min(combo, 10) * 65;
+          this.bellNote(base, 0.085, 0.22, now);
+          this.bellNote(base * 1.25, 0.075, 0.26, now + 0.06);
+        }
+
+        playStarChime() {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [1174.66, 1567.98, 2093.0].forEach((f, i) => {
+            this.bellNote(f, 0.075, 0.32, now + i * 0.055);
+          });
+        }
+
+        playPowerup() {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [587.33, 880, 1174.66, 1760].forEach((f, i) => {
+            this.bellNote(f, 0.075, 0.26, now + i * 0.045);
+          });
+        }
+
+        playOverdriveFanfare() {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+            this.bellNote(f, 0.095, 0.38, now + i * 0.05);
+          });
+          this.playWhoosh(true);
+        }
+
+        playWhoosh(isBoost = false) {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const len = Math.floor(this.ctx.sampleRate * (isBoost ? 0.42 : 0.2));
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(isBoost ? 350 : 520, now);
+          filter.frequency.exponentialRampToValueAtTime(isBoost ? 2400 : 1200, now + len / this.ctx.sampleRate);
+          filter.Q.value = 1.4;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(isBoost ? 0.16 : 0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + len / this.ctx.sampleRate);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        }
+
+        playCollisionThud() {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.24);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        }
+
+        playShieldBreak() {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [2400, 1850, 1280, 740].forEach((f, i) => {
+            this.bellNote(f, 0.08, 0.14, now + i * 0.025);
+          });
+          this.playCollisionThud();
+        }
+      }
+
+      const audio = new HolidayAudio();
+
+      // =========================================================================
+      // 2. GAME STATE & PERSISTENCE
+      // =========================================================================
+      const LANES = [-3.2, 0, 3.2];
+      const SPAWN_Z = -125;
+      const DESPAWN_Z = 16;
+
+      const STORAGE_SCORE_KEY = 'sleigh_rush_3d_best_score_v1';
+      const STORAGE_GIFTS_KEY = 'sleigh_rush_3d_best_gifts_v1';
+      const STORAGE_COMBO_KEY = 'sleigh_rush_3d_best_combo_v1';
+      const STORAGE_SHOP_KEY = 'sleigh_rush_3d_shop_v1';
+      const STORAGE_LEADERBOARD_KEY = 'sleigh_rush_3d_high_scores_v1';
+      const STORAGE_PB_BY_PACE_KEY = 'sleigh_rush_3d_pb_pace_v1';
+      const STORAGE_PLAYER_NAME_KEY = 'sleigh_rush_3d_player_name_v1';
+
+      const DEFAULT_HIGH_SCORES = [
+        { name: 'NORTH POLE', score: 18500, gifts: 42, pace: 'blizzard' },
+        { name: 'BLITZEN', score: 12000, gifts: 28, pace: 'classic' },
+        { name: 'ELF', score: 7500, gifts: 18, pace: 'cozy' }
+      ];
+
+      function loadHighScores() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_LEADERBOARD_KEY) || 'null');
+          if (!Array.isArray(parsed) || !parsed.length) return DEFAULT_HIGH_SCORES.slice();
+          return parsed
+            .filter((r) => r && typeof r.score === 'number')
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 5);
+        } catch (_) {
+          return DEFAULT_HIGH_SCORES.slice();
+        }
+      }
+
+      function loadPersonalBestsByPace() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_PB_BY_PACE_KEY) || 'null');
+          return Object.assign({ cozy: 0, classic: 0, blizzard: 0 }, parsed);
+        } catch (_) {
+          return { cozy: 0, classic: 0, blizzard: 0 };
+        }
+      }
+
+      let highScores = loadHighScores();
+      let personalBestsByPace = loadPersonalBestsByPace();
+      let playerName = (localStorage.getItem(STORAGE_PLAYER_NAME_KEY) || 'YOU').trim() || 'YOU';
+
+      function sanitizePlayerName(raw) {
+        const cleaned = String(raw || '').replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 14);
+        return cleaned || 'YOU';
+      }
+
+      const SHOP_SKINS = [
+        { id: 'classic', name: 'Classic Crimson', cost: 0, body: 0xdc2626, trim: 0xfbbf24 },
+        { id: 'sapphire', name: 'Frost Sapphire', cost: 18, body: 0x0284c7, trim: 0xbae6fd },
+        { id: 'gingerbread', name: 'Gingerbread Gold', cost: 35, body: 0x92400e, trim: 0xfef08a }
+      ];
+
+      const SHOP_NOSES = [
+        { id: 'ruby', name: 'Ruby Glow', cost: 0, color: 0xff2e4c },
+        { id: 'gold', name: 'Starlight', cost: 12, color: 0xfde047 },
+        { id: 'mint', name: 'Peppermint', cost: 20, color: 0x34d399 }
+      ];
+
+      const SHOP_UPGRADES = [
+        { id: 'heart', name: 'Extra Heart', desc: '+1 max heart', cost: 25, max: 2 },
+        { id: 'shield', name: 'Start Shield', desc: 'Begin with shield', cost: 20, max: 1 },
+        { id: 'magnet', name: 'Gift Magnet', desc: 'Start with magnet', cost: 22, max: 1 }
+      ];
+
+      const defaultShop = {
+        wallet: 0,
+        ownedSkins: ['classic'],
+        equippedSkin: 'classic',
+        ownedNoses: ['ruby'],
+        equippedNose: 'ruby',
+        upgrades: { heart: 0, shield: 0, magnet: 0 }
+      };
+
+      function loadShop() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_SHOP_KEY) || 'null');
+          if (!parsed || typeof parsed !== 'object') {
+            return Object.assign({}, defaultShop, { upgrades: { heart: 0, shield: 0, magnet: 0 } });
+          }
+          return Object.assign({}, defaultShop, parsed, {
+            ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ['classic'],
+            ownedNoses: Array.isArray(parsed.ownedNoses) && parsed.ownedNoses.length ? parsed.ownedNoses : ['ruby'],
+            upgrades: Object.assign({ heart: 0, shield: 0, magnet: 0 }, parsed.upgrades || {})
+          });
+        } catch (_) {
+          return Object.assign({}, defaultShop, { upgrades: { heart: 0, shield: 0, magnet: 0 } });
+        }
+      }
+
+      const shop = loadShop();
+
+      function saveShop() {
+        localStorage.setItem(STORAGE_SHOP_KEY, JSON.stringify(shop));
+      }
+
+      // =========================================================================
+      // 3. THREE.JS SCENE, AURORA SKY SHADER & ALPINE WORLD
+      // =========================================================================
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0b1a36, 0.0105);
+      const BASE_FOV = 64;
+      const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.1, 290);
+      camera.position.set(0, 4.35, 8.6);
+      camera.lookAt(0, 1.4, -22);
+
+      const DIFFICULTY = {
+        cozy: { baseSpeed: 28, maxSpeed: 56, ramp: 0.25, gap: 25, mult: 0.85 },
+        classic: { baseSpeed: 36, maxSpeed: 76, ramp: 0.42, gap: 21.5, mult: 1.0 },
+        blizzard: { baseSpeed: 46, maxSpeed: 96, ramp: 0.62, gap: 18.5, mult: 1.35 }
+      };
+
+      const state = {
+        phase: 'menu',
+        difficulty: 'classic',
+        score: 0,
+        gifts: 0,
+        bestScore: Number(localStorage.getItem(STORAGE_SCORE_KEY) || 0),
+        bestGifts: Number(localStorage.getItem(STORAGE_GIFTS_KEY) || 0),
+        bestCombo: Number(localStorage.getItem(STORAGE_COMBO_KEY) || 1),
+        highScore: Math.max(Number(localStorage.getItem(STORAGE_SCORE_KEY) || 0), (loadHighScores()[0] && loadHighScores()[0].score) || 0),
+        distance: 0,
+        speed: 36,
+        combo: 1,
+        maxCombo: 1,
+        comboTimer: 0,
+        comboDuration: 4.2,
+        overdriveCharge: 0,
+        overdriveTimer: 0,
+        magnetTimer: 0,
+        hasShield: false,
+        hitStopTimer: 0,
+        maxHearts: 3,
+        hearts: 3,
+        invulnTimer: 0,
+        boostTimer: 0,
+        duckTimer: 0,
+        shakeTimer: 0,
+        shakePower: 0,
+        nextSpawnZ: -34,
+        elapsed: 0,
+        isNewRecord: false
+      };
+
+      const sleigh = {
+        lane: 1,
+        x: 0,
+        y: 0.55,
+        vy: 0,
+        grounded: true,
+        roll: 0
+      };
+
+      function showCallout(text, colorClass = 'text-amber-200') {
+        const el = document.createElement('div');
+        el.className = `callout-pop font-festive text-sm sm:text-base font-black tracking-wider uppercase ${colorClass} drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] whitespace-nowrap`;
+        el.textContent = text;
+        ui.callout.appendChild(el);
+        setTimeout(() => el.remove(), 950);
+      }
+
+      // GLSL Aurora Borealis Sky Dome
+      const skyGeo = new THREE.SphereGeometry(220, 32, 24);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          uTime: { value: 0 },
+          topColor: { value: new THREE.Color(0x04091b) },
+          midColor: { value: new THREE.Color(0x0c2146) },
+          horizonColor: { value: new THREE.Color(0x1b3f6b) },
+          auroraA: { value: new THREE.Color(0x2dd4bf) },
+          auroraB: { value: new THREE.Color(0xa855f7) }
+        },
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 topColor;
+          uniform vec3 midColor;
+          uniform vec3 horizonColor;
+          uniform vec3 auroraA;
+          uniform vec3 auroraB;
+          varying vec3 vWorldPos;
+
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+          }
+
+          void main() {
+            vec3 dir = normalize(vWorldPos);
+            float h = dir.y;
+            vec3 col = mix(horizonColor, midColor, smoothstep(-0.06, 0.28, h));
+            col = mix(col, topColor, smoothstep(0.24, 0.85, h));
+
+            if (h > 0.08) {
+              float wave1 = sin(dir.x * 7.5 + uTime * 0.45 + dir.z * 2.0) * 0.5 + 0.5;
+              float wave2 = cos(dir.x * 13.0 - uTime * 0.32) * 0.5 + 0.5;
+              float band = smoothstep(0.14, 0.42, h) * (1.0 - smoothstep(0.55, 0.92, h));
+              float curtain = pow(wave1 * 0.65 + wave2 * 0.35, 2.2);
+              vec3 aurCol = mix(auroraA, auroraB, wave2);
+              col += aurCol * band * curtain * 0.52;
+            }
+
+            if (h > 0.14) {
+              vec2 uv = dir.xz / (h + 0.35) * 42.0;
+              vec2 cell = floor(uv);
+              float rnd = hash(cell);
+              if (rnd > 0.986) {
+                float twinkle = 0.55 + 0.45 * sin(uTime * 3.8 + rnd * 90.0);
+                col += vec3(0.92, 0.96, 1.0) * twinkle * smoothstep(0.14, 0.45, h);
+              }
+            }
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      // Glowing Moon + Halo
+      const moonGroup = new THREE.Group();
+      const moonDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(10.5, 36),
+        new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false })
+      );
+      moonGroup.add(moonDisc);
+      const moonHalo = new THREE.Mesh(
+        new THREE.RingGeometry(10.8, 17.5, 36),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.22, side: THREE.DoubleSide, fog: false })
+      );
+      moonGroup.add(moonHalo);
+      moonGroup.position.set(-28, 38, -175);
+      scene.add(moonGroup);
+
+      // Lighting
+      const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 1.24);
+      scene.add(hemiLight);
+
+      const moonLight = new THREE.DirectionalLight(0xfff1d6, 1.85);
+      moonLight.position.set(18, 28, -80);
+      scene.add(moonLight);
+
+      const rimLight = new THREE.DirectionalLight(0x5eead4, 0.65);
+      rimLight.position.set(-22, 14, -40);
+      scene.add(rimLight);
+
+      const sleighLamp = new THREE.PointLight(0xffcf70, 4.2, 30);
+      sleighLamp.position.set(0, 1.7, -2.5);
+      scene.add(sleighLamp);
+
+      // Snowy Corridor & Outer Slopes
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0xeaf5ff, roughness: 0.82, metalness: 0.05 });
+      const corridorFloor = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 220), snowMat);
+      corridorFloor.rotation.x = -Math.PI / 2;
+      corridorFloor.position.set(0, 0, -95);
+      scene.add(corridorFloor);
+
+      const slopeMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.92 });
+      const leftSlope = new THREE.Mesh(new THREE.PlaneGeometry(90, 220), slopeMat);
+      leftSlope.rotation.x = -Math.PI / 2;
+      leftSlope.rotation.y = 0.16;
+      leftSlope.position.set(-46, 5.5, -95);
+      scene.add(leftSlope);
+
+      const rightSlope = new THREE.Mesh(new THREE.PlaneGeometry(90, 220), slopeMat);
+      rightSlope.rotation.x = -Math.PI / 2;
+      rightSlope.rotation.y = -0.16;
+      rightSlope.position.set(46, 5.5, -95);
+      scene.add(rightSlope);
+
+      // Parallax Snow-Capped Alpine Peaks
+      const peaks = [];
+      const peakMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.92 });
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+      for (let i = 0; i < 14; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const h = 24 + Math.random() * 22;
+        const r = 16 + Math.random() * 14;
+        const pg = new THREE.Group();
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), peakMat);
+        cone.position.y = h * 0.42;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.44, h * 0.34, 6), capMat);
+        cap.position.y = h * 0.75;
+        pg.add(cone, cap);
+        pg.position.set(side * (34 + Math.random() * 26), -2, -25 - i * 16);
+        scene.add(pg);
+        peaks.push(pg);
+      }
+
+      // Candy-Cane Lane Guides & Posts
+      const trackMat = new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.34 });
+      [-1.6, 1.6].forEach((x) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 220), trackMat);
+        rail.position.set(x, 0.02, -95);
+        scene.add(rail);
+      });
+
+      const lanePosts = [];
+      for (let i = 0; i < 24; i++) {
+        const g = new THREE.Group();
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.08, 1.5, 6),
+          new THREE.MeshStandardMaterial({ color: 0xef4444 })
+        );
+        post.position.y = 0.75;
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 8, 8),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfbbf24 : 0x34d399 })
+        );
+        bulb.position.y = 1.58;
+        g.add(post, bulb);
+        const side = i % 2 === 0 ? -1 : 1;
+        g.position.set(side * 5.2, 0, -i * 6.5);
+        scene.add(g);
+        lanePosts.push(g);
+      }
+
+      // Embankment Pine Trees + Twinkling Lights
+      const sceneryTrees = [];
+      const twinkleLights = [];
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      const pineMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.78 });
+      const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+
+      function makePineTree(scale = 1) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * scale, 0.38 * scale, 1.4 * scale, 6), trunkMat);
+        trunk.position.y = 0.7 * scale;
+        g.add(trunk);
+
+        for (let tier = 0; tier < 3; tier++) {
+          const r = (1.9 - tier * 0.42) * scale;
+          const h = 2.2 * scale;
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), pineMat);
+          cone.position.y = (2.0 + tier * 1.25) * scale;
+          const frost = new THREE.Mesh(new THREE.ConeGeometry(r * 0.72, h * 0.34, 7), snowCapMat);
+          frost.position.y = (2.0 + tier * 1.25 + h * 0.35) * scale;
+          g.add(cone, frost);
+        }
+
+        const bulbColors = [0xfef08a, 0xf87171, 0x38bdf8, 0x4ade80];
+        for (let b = 0; b < 4; b++) {
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.14 * scale, 6, 6),
+            new THREE.MeshBasicMaterial({ color: bulbColors[b % bulbColors.length] })
+          );
+          const angle = b * 1.6;
+          bulb.position.set(Math.cos(angle) * 0.9 * scale, (2.1 + b * 0.75) * scale, Math.sin(angle) * 0.9 * scale);
+          g.add(bulb);
+          twinkleLights.push({ mesh: bulb, phase: Math.random() * Math.PI * 2 });
+        }
+        return g;
+      }
+
+      for (let i = 0; i < 42; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const tree = makePineTree(0.85 + Math.random() * 0.65);
+        tree.position.set(side * (7.6 + Math.random() * 9.5), 0, -i * 4.4);
+        scene.add(tree);
+        sceneryTrees.push(tree);
+      }
+
+      // Twinkling Village Cottages
+      const cottages = [];
+      function makeCottage() {
+        const g = new THREE.Group();
+        const wall = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 2.8, 3.6),
+          new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 })
+        );
+        wall.position.y = 1.4;
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(3.4, 2.2, 4),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.75 })
+        );
+        roof.rotation.y = Math.PI / 4;
+        roof.position.y = 3.85;
+        const chimney = new THREE.Mesh(
+          new THREE.BoxGeometry(0.75, 1.5, 0.75),
+          new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.85 })
+        );
+        chimney.position.set(1.2, 4.35, -0.4);
+        const winMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+        const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.14), winMat);
+        w1.position.set(-0.95, 1.5, 1.82);
+        const w2 = w1.clone();
+        w2.position.x = 0.95;
+        g.add(wall, roof, chimney, w1, w2);
+        return g;
+      }
+      for (let i = 0; i < 10; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const c = makeCottage();
+        c.position.set(side * (12.5 + Math.random() * 6), 0, -18 - i * 19);
+        scene.add(c);
+        cottages.push(c);
+      }
+
+      // Falling Snow Particles
+      const snowCount = 1500;
+      const snowPos = new Float32Array(snowCount * 3);
+      for (let i = 0; i < snowCount; i++) {
+        snowPos[i * 3] = (Math.random() - 0.5) * 68;
+        snowPos[i * 3 + 1] = Math.random() * 26;
+        snowPos[i * 3 + 2] = -Math.random() * 145;
+      }
+      const snowGeo = new THREE.BufferGeometry();
+      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+      const snowFlakeMat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.34,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      scene.add(new THREE.Points(snowGeo, snowFlakeMat));
+
+      // =========================================================================
+      // 4. SLEIGH, SANTA, ANIMATED RUNNERS, REINDEER & AURAS
+      // =========================================================================
+      const playerRig = new THREE.Group();
+
+      const sleighBody = new THREE.Mesh(
+        new THREE.BoxGeometry(2.05, 0.92, 3.1),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28, metalness: 0.35 })
+      );
+      sleighBody.position.y = 0.72;
+      playerRig.add(sleighBody);
+
+      const goldTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(2.14, 0.16, 3.18),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.85 })
+      );
+      goldTrim.position.y = 1.18;
+      playerRig.add(goldTrim);
+
+      const sack = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.72, 1),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 })
+      );
+      sack.position.set(0, 1.15, 0.45);
+      playerRig.add(sack);
+
+      // Santa inside sleigh
+      const santaGroup = new THREE.Group();
+      const santaCoat = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.48, 0.82, 10),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 })
+      );
+      santaCoat.position.y = 0.4;
+      const santaHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 })
+      );
+      santaHead.position.y = 0.98;
+      const santaHat = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.58, 10),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+      );
+      santaHat.position.set(0, 1.38, -0.04);
+      santaHat.rotation.x = -0.22;
+      santaGroup.add(santaCoat, santaHead, santaHat);
+      santaGroup.position.set(0, 0.85, -0.25);
+      playerRig.add(santaGroup);
+
+      // Animated Runners
+      const runnerMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.2, metalness: 0.9 });
+      const runnerL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 3.5), runnerMat);
+      runnerL.position.set(-0.88, 0.12, 0);
+      const runnerR = runnerL.clone();
+      runnerR.position.x = 0.88;
+      playerRig.add(runnerL, runnerR);
+
+      // Lead Reindeer with Glowing Red Nose
+      const reindeerGroup = new THREE.Group();
+      const deerMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.75 });
+      const deerBody = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 1.55), deerMat);
+      deerBody.position.set(0, 0.95, -3.35);
+      const deerHead = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.68), deerMat);
+      deerHead.position.set(0, 1.52, -4.15);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff2e4c }));
+      nose.position.set(0, 1.5, -4.52);
+      reindeerGroup.add(deerBody, deerHead, nose);
+
+      const deerLegs = [];
+      const legGeo = new THREE.BoxGeometry(0.16, 0.72, 0.16);
+      [[-0.24, 0.42, -3.8], [0.24, 0.42, -3.8], [-0.24, 0.42, -2.85], [0.24, 0.42, -2.85]].forEach(([lx, ly, lz]) => {
+        const leg = new THREE.Mesh(legGeo, deerMat);
+        leg.position.set(lx, ly, lz);
+        reindeerGroup.add(leg);
+        deerLegs.push(leg);
+      });
+      playerRig.add(reindeerGroup);
+
+      function applyEquippedCosmetics() {
+        const skin = SHOP_SKINS.find((s) => s.id === shop.equippedSkin) || SHOP_SKINS[0];
+        const noseCfg = SHOP_NOSES.find((n) => n.id === shop.equippedNose) || SHOP_NOSES[0];
+        sleighBody.material.color.setHex(skin.body);
+        goldTrim.material.color.setHex(skin.trim);
+        nose.material.color.setHex(noseCfg.color);
+      }
+      applyEquippedCosmetics();
+
+      // Frost Shield Bubble & Magnet Ring
+      const shieldBubble = new THREE.Mesh(
+        new THREE.SphereGeometry(2.35, 20, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0 })
+      );
+      shieldBubble.position.set(0, 1.0, -0.7);
+      playerRig.add(shieldBubble);
+
+      const magnetRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.4, 0.08, 10, 36),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0 })
+      );
+      magnetRing.rotation.x = Math.PI / 2;
+      magnetRing.position.set(0, 0.45, -1.0);
+      playerRig.add(magnetRing);
+
+      // Twin Golden Runner Trail Ribbons
+      const ribbonGeo = new THREE.BoxGeometry(0.18, 0.06, 6.5);
+      const ribbonMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.48 });
+      const trailL = new THREE.Mesh(ribbonGeo, ribbonMat);
+      trailL.position.set(-0.88, 0.14, 4.4);
+      const trailR = new THREE.Mesh(ribbonGeo, ribbonMat);
+      trailR.position.set(0.88, 0.14, 4.4);
+      playerRig.add(trailL, trailR);
+
+      playerRig.position.set(0, sleigh.y, 0);
+      scene.add(playerRig);
+
+      // =========================================================================
+      // 5. OBSTACLES, COLLECTIBLES, POWER-UPS, SHADOWS & PARTICLES
+      // =========================================================================
+      const entities = [];
+      const particles = [];
+      const sparkGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+
+      function spawnBurst(x, y, z, color, count = 16, speed = 8) {
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
+          const mesh = new THREE.Mesh(sparkGeo, mat);
+          mesh.position.set(x, y, z);
+          scene.add(mesh);
+          particles.push({
+            mesh,
+            vx: (Math.random() - 0.5) * speed,
+            vy: (Math.random() - 0.15) * speed * 0.85,
+            vz: (Math.random() - 0.5) * speed + 3,
+            life: 0,
+            maxLife: 0.35 + Math.random() * 0.3
+          });
+        }
+      }
+
+      function attachShadowTelegraph(obj, width = 2.1, z = 0) {
+        const shadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(width, 1.5),
+          new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.42, depthWrite: false })
+        );
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.set(obj.x, 0.03, z);
+        scene.add(shadow);
+        obj.shadowMesh = shadow;
+      }
+
+      function createSnowman(lane, z) {
+        const g = new THREE.Group();
+        const m = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.58 });
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 16), m);
+        b1.position.y = 0.95;
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 16), m);
+        b2.position.y = 2.15;
+        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.58, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }));
+        hat.position.y = 2.95;
+        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+        hatBrim.position.y = 2.68;
+        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.11, 8, 18), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 }));
+        scarf.rotation.x = Math.PI / 2;
+        scarf.position.y = 1.62;
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.52, 8), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 }));
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(0, 2.2, 0.82);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
+        eyeL.position.set(-0.22, 2.34, 0.58);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.22;
+        const btn1 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), eyeMat);
+        btn1.position.set(0, 1.15, 0.92);
+        const btn2 = btn1.clone();
+        btn2.position.y = 0.78;
+        g.add(b1, b2, hat, hatBrim, scarf, nose, eyeL, eyeR, btn1, btn2);
+        g.position.set(LANES[lane], 0, z);
+        scene.add(g);
+        entities.push({ kind: 'obstacle', subtype: 'snowman', mesh: g, lane, x: LANES[lane], z, w: 2.0, h: 2.4, requireDuck: false, passed: false, hit: false, phase: 0 });
+      }
+
+      function createCandyBarrier(lane, z) {
+        const g = new THREE.Group();
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.25, 1.0), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 }));
+        bar.position.y = 0.62;
+        const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+        const stripe1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.3, 1.08), stripeMat);
+        stripe1.position.set(-0.68, 0.62, 0);
+        const stripe2 = stripe1.clone();
+        stripe2.position.x = 0;
+        const stripe3 = stripe1.clone();
+        stripe3.position.x = 0.68;
+        const capMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.22 });
+        const capL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.36, 1.14), capMat);
+        capL.position.set(-1.22, 0.62, 0);
+        const capR = capL.clone();
+        capR.position.x = 1.22;
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        beacon.position.set(0, 1.4, 0);
+        g.add(bar, stripe1, stripe2, stripe3, capL, capR, beacon);
+        g.position.set(LANES[lane], 0, z);
+        scene.add(g);
+        entities.push({ kind: 'obstacle', subtype: 'candy', mesh: g, lane, x: LANES[lane], z, w: 2.35, h: 1.25, requireDuck: false, passed: false, hit: false, phase: 0 });
+      }
+
+      function createPineObstacle(lane, z) {
+        const g = makePineTree(0.78);
+        const baseRing = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.15, 1.35, 0.24, 12),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45 })
+        );
+        baseRing.position.y = 0.12;
+        const topStar = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.34, 0),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        topStar.position.y = 5.45;
+        g.add(baseRing, topStar);
+        g.position.set(LANES[lane], 0, z);
+        scene.add(g);
+        entities.push({ kind: 'obstacle', subtype: 'pine', mesh: g, lane, x: LANES[lane], z, w: 1.9, h: 2.5, requireDuck: false, passed: false, hit: false, phase: 0 });
+      }
+
+      function createIcicleArch(lane, z) {
+        const g = new THREE.Group();
+        const iceMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.68 });
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.68, 1.12), iceMat);
+        beam.position.y = 2.15;
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.14, 1.2), new THREE.MeshStandardMaterial({ color: 0xfef08a, metalness: 0.85, roughness: 0.2 }));
+        rim.position.y = 2.52;
+        g.add(beam, rim);
+        [-1.02, -0.5, 0, 0.5, 1.02].forEach((ix, idx) => {
+          const spikeH = idx % 2 === 0 ? 1.25 : 0.88;
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.24, spikeH, 6), iceMat);
+          spike.rotation.x = Math.PI;
+          spike.position.set(ix, 1.82 - spikeH * 0.42, 0);
+          g.add(spike);
+        });
+        g.position.set(LANES[lane], 0, z);
+        scene.add(g);
+        entities.push({ kind: 'obstacle', subtype: 'arch', mesh: g, lane, x: LANES[lane], z, w: 2.4, h: 2.6, requireDuck: true, passed: false, hit: false, phase: 0 });
+      }
+
+      function createSwingingGate(lane, z) {
+        const g = new THREE.Group();
+        const postMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.22 });
+        const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.6, 8), postMat);
+        postL.position.set(-1.2, 1.8, 0);
+        const postR = postL.clone();
+        postR.position.x = 1.2;
+        const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 8), postMat);
+        crossbar.rotation.z = Math.PI / 2;
+        crossbar.position.set(0, 3.45, 0);
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 6), postMat);
+        cord.position.set(0, 2.68, 0);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.26, 10), postMat);
+        cap.position.set(0, 1.98, 0);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 16), new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.72, roughness: 0.2, metalness: 0.35 }));
+        bulb.position.set(0, 1.45, 0);
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.59, 0.05, 8, 24), postMat);
+        band.position.set(0, 1.45, 0);
+        g.add(postL, postR, crossbar, cord, cap, bulb, band);
+        g.position.set(LANES[lane], 0, z);
+        scene.add(g);
+        entities.push({ kind: 'obstacle', subtype: 'swing', mesh: g, lane, x: LANES[lane], z, w: 2.2, h: 2.0, requireDuck: false, passed: false, hit: false, phase: Math.random() * Math.PI * 2 });
+      }
+
+      function createGift(lane, y, z) {
+        const colors = [0xef4444, 0x10b981, 0x3b82f6, 0xf59e0b];
+        const g = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), new THREE.MeshStandardMaterial({ color: colors[(lane + Math.floor(Math.abs(z))) % colors.length], roughness: 0.35 }));
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.98, 0.2), new THREE.MeshStandardMaterial({ color: 0xfef08a, metalness: 0.7 }));
+        g.add(box, ribbon);
+        g.position.set(LANES[lane], y, z);
+        scene.add(g);
+        entities.push({ kind: 'gift', mesh: g, lane, x: LANES[lane], y, z, collected: false });
+      }
+
+      function createStar(lane, y, z) {
+        const mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.68, 0),
+          new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.95, metalness: 0.85 })
+        );
+        mesh.position.set(LANES[lane], y, z);
+        scene.add(mesh);
+        entities.push({ kind: 'star', mesh, lane, x: LANES[lane], y, z, collected: false });
+      }
+
+      function createBoostPad(lane, z) {
+        const g = new THREE.Group();
+        const pad = new THREE.Mesh(
+          new THREE.BoxGeometry(2.3, 0.14, 6.2),
+          new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 })
+        );
+        const s1 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 1.2), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        s1.position.z = -1.2;
+        const s2 = s1.clone();
+        s2.position.z = 1.2;
+        g.add(pad, s1, s2);
+        g.position.set(LANES[lane], 0.08, z);
+        scene.add(g);
+        entities.push({ kind: 'boost', mesh: g, lane, x: LANES[lane], y: 0.4, z, collected: false });
+      }
+
+      function createMagnetOrb(lane, y, z) {
+        const mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(0.55, 0.16, 10, 20),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.9, metalness: 0.8 })
+        );
+        mesh.position.set(LANES[lane], y, z);
+        scene.add(mesh);
+        entities.push({ kind: 'magnet', mesh, lane, x: LANES[lane], y, z, collected: false });
+      }
+
+      function createShieldOrb(lane, y, z) {
+        const mesh = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.72, 1),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 })
+        );
+        mesh.position.set(LANES[lane], y, z);
+        scene.add(mesh);
+        entities.push({ kind: 'shield', mesh, lane, x: LANES[lane], y, z, collected: false });
+      }
+
+      function spawnRow(z) {
+        const safeLane = Math.floor(Math.random() * 3);
+        const roll = Math.random();
+
+        [0, 1, 2].forEach((lane) => {
+          if (lane === safeLane || Math.random() > 0.66) return;
+          const r = Math.random();
+          if (r < 0.24) createSnowman(lane, z);
+          else if (r < 0.46) createCandyBarrier(lane, z);
+          else if (r < 0.66) createPineObstacle(lane, z);
+          else if (r < 0.84) createIcicleArch(lane, z);
+          else createSwingingGate(lane, z);
+          const last = entities[entities.length - 1];
+          if (last && last.kind === 'obstacle') attachShadowTelegraph(last, last.w * 0.95, z);
+        });
+
+        createGift(safeLane, 1.05, z + 2.5);
+        if (Math.random() < 0.46) createStar(safeLane, 2.25, z - 2.5);
+
+        if (roll < 0.22) createBoostPad(safeLane, z - 6);
+        else if (roll < 0.34 && state.magnetTimer <= 0) createMagnetOrb(safeLane, 1.45, z - 5);
+        else if (roll < 0.44 && !state.hasShield) createShieldOrb(safeLane, 1.55, z - 5);
+      }
+
+      function clearEntities() {
+        while (entities.length) {
+          const e = entities.pop();
+          if (e.shadowMesh) scene.remove(e.shadowMesh);
+          scene.remove(e.mesh);
+        }
+        while (particles.length) scene.remove(particles.pop().mesh);
+      }
+
+      // =========================================================================
+      // 6. UI & HUD
+      // =========================================================================
+      const ui = {
+        score: document.getElementById('hud-score'),
+        gifts: document.getElementById('hud-gifts'),
+        best: document.getElementById('hud-best'),
+        menuBestScore: document.getElementById('menu-best-score'),
+        menuBestGifts: document.getElementById('menu-best-gifts'),
+        menuHighScore: document.getElementById('menu-high-score'),
+        menuLeaderboard: document.getElementById('menu-leaderboard'),
+        menuBestCombo: document.getElementById('menu-best-combo'),
+        pilotNameInput: document.getElementById('pilot-name-input'),
+        combo: document.getElementById('hud-combo'),
+        comboBadge: document.getElementById('combo-badge'),
+        comboBarWrap: document.getElementById('combo-bar-wrap'),
+        comboBar: document.getElementById('combo-bar'),
+        odBar: document.getElementById('hud-od-bar'),
+        odPct: document.getElementById('hud-od-pct'),
+        odPctMobile: document.getElementById('hud-od-pct-mobile'),
+        btnOverdrive: document.getElementById('btn-overdrive'),
+        btnOverdriveMobile: document.getElementById('btn-overdrive-mobile'),
+        hudBuffs: document.getElementById('hud-buffs'),
+        speedMobile: document.getElementById('hud-speed-mobile'),
+        hearts: document.getElementById('hud-hearts'),
+        heartsMobile: document.getElementById('hud-hearts-mobile'),
+        boostVignette: document.getElementById('boost-vignette'),
+        overdriveLines: document.getElementById('overdrive-lines'),
+        hitVignette: document.getElementById('hit-vignette'),
+        callout: document.getElementById('callout-layer'),
+        startOverlay: document.getElementById('start-overlay'),
+        pauseOverlay: document.getElementById('pause-overlay'),
+        gameoverOverlay: document.getElementById('gameover-overlay'),
+        recordBanner: document.getElementById('record-banner'),
+        goScore: document.getElementById('go-score'),
+        goGifts: document.getElementById('go-gifts'),
+        goDistance: document.getElementById('go-distance'),
+        goBest: document.getElementById('go-best'),
+        goBestGifts: document.getElementById('go-best-gifts'),
+        goCombo: document.getElementById('go-combo'),
+        muteIcon: document.getElementById('mute-icon'),
+        chimesLabel: document.getElementById('chimes-label'),
+        shopOverlay: document.getElementById('shop-overlay'),
+        shopGifts: document.getElementById('shop-gifts'),
+        shopSkins: document.getElementById('shop-skins'),
+        shopNoses: document.getElementById('shop-noses'),
+        shopUpgrades: document.getElementById('shop-upgrades')
+      };
+
+      function renderShop() {
+        ui.shopGifts.textContent = shop.wallet;
+
+        ui.shopSkins.innerHTML = SHOP_SKINS.map((s) => {
+          const owned = shop.ownedSkins.includes(s.id);
+          const equipped = shop.equippedSkin === s.id;
+          const label = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `🎁 ${s.cost}`;
+          return `<button data-shop-skin="${s.id}" class="p-3 rounded-xl bg-slate-900/75 border ${equipped ? 'border-amber-300' : 'border-slate-700'} text-left transition hover:border-amber-300/70">
+            <div class="font-festive text-xs font-black text-white">${s.name}</div>
+            <div class="mt-1.5 text-[11px] font-bold ${equipped ? 'text-amber-300' : owned ? 'text-sky-300' : 'text-emerald-300'}">${label}</div>
+          </button>`;
+        }).join('');
+
+        ui.shopNoses.innerHTML = SHOP_NOSES.map((n) => {
+          const owned = shop.ownedNoses.includes(n.id);
+          const equipped = shop.equippedNose === n.id;
+          const label = equipped ? 'ACTIVE' : owned ? 'EQUIP' : `🎁 ${n.cost}`;
+          return `<button data-shop-nose="${n.id}" class="p-3 rounded-xl bg-slate-900/75 border ${equipped ? 'border-sky-300' : 'border-slate-700'} text-left transition hover:border-sky-300/70">
+            <div class="font-festive text-xs font-black text-white">${n.name}</div>
+            <div class="mt-1.5 text-[11px] font-bold ${equipped ? 'text-sky-300' : owned ? 'text-amber-300' : 'text-emerald-300'}">${label}</div>
+          </button>`;
+        }).join('');
+
+        ui.shopUpgrades.innerHTML = SHOP_UPGRADES.map((u) => {
+          const lvl = shop.upgrades[u.id] || 0;
+          const maxed = lvl >= u.max;
+          return `<button data-shop-upg="${u.id}" ${maxed ? 'disabled' : ''} class="p-3 rounded-xl bg-slate-900/75 border border-slate-700 text-left transition hover:border-emerald-300/70 disabled:opacity-60">
+            <div class="font-festive text-xs font-black text-white">${u.name}</div>
+            <div class="text-[10px] text-slate-400">${u.desc}</div>
+            <div class="mt-1.5 text-[11px] font-bold ${maxed ? 'text-amber-300' : 'text-emerald-300'}">${maxed ? 'MAXED' : `🎁 ${u.cost}`}</div>
+          </button>`;
+        }).join('');
+      }
+
+      function openShop() {
+        if (state.phase === 'playing') setPhase('paused');
+        renderShop();
+        ui.shopOverlay.classList.remove('hidden');
+      }
+
+      function closeShop() {
+        ui.shopOverlay.classList.add('hidden');
+      }
+
+      function renderHearts() {
+        const html = Array.from({ length: state.maxHearts }, (_, i) =>
+          `<span class="${i < state.hearts ? 'opacity-100' : 'opacity-25 grayscale'}">❤️</span>`
+        ).join('');
+        ui.hearts.innerHTML = html;
+        ui.heartsMobile.innerHTML = html;
+      }
+
+      function syncHUD() {
+        const s = Math.floor(state.score).toLocaleString();
+        const b = Math.floor(state.bestScore).toLocaleString();
+        const h = Math.floor(Math.max(state.highScore, state.bestScore, (highScores[0] && highScores[0].score) || 0)).toLocaleString();
+        ui.score.textContent = s;
+        ui.gifts.textContent = state.gifts;
+        ui.best.textContent = b;
+        ui.menuBestScore.textContent = b;
+        ui.menuBestGifts.textContent = state.bestGifts;
+        ui.menuHighScore.textContent = h;
+        ui.menuBestCombo.textContent = `x${state.bestCombo}`;
+        if (ui.menuLeaderboard) {
+          ui.menuLeaderboard.innerHTML = highScores.slice(0, 3).map((entry, idx) => {
+            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉';
+            return `<div class="flex items-center justify-between">
+              <span>${medal} <strong class="font-festive text-amber-100">${entry.name || 'YOU'}</strong> <span class="text-[10px] uppercase text-slate-400">${entry.pace || 'classic'}</span></span>
+              <span class="font-festive font-bold text-amber-200 tabular-nums">${Math.floor(entry.score).toLocaleString()}</span>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        ui.startOverlay.classList.toggle('hidden', nextPhase !== 'menu');
+        ui.pauseOverlay.classList.toggle('hidden', nextPhase !== 'paused');
+        ui.gameoverOverlay.classList.toggle('hidden', nextPhase !== 'gameover');
+        if (nextPhase === 'playing' && audio.chimesOn && !audio.muted) {
+          audio.startChimes();
+        } else {
+          audio.stopChimes();
+        }
+      }
+
+      function moveLane(delta) {
+        if (state.phase !== 'playing') return;
+        const nextLane = Math.max(0, Math.min(2, sleigh.lane + delta));
+        if (nextLane !== sleigh.lane) {
+          sleigh.lane = nextLane;
+          audio.playWhoosh(false);
+        }
+      }
+
+      function triggerJump() {
+        if (state.phase !== 'playing') return;
+        if (sleigh.grounded) {
+          sleigh.vy = 13.4;
+          sleigh.grounded = false;
+          audio.playWhoosh(false);
+        }
+      }
+
+      function triggerDuck() {
+        if (state.phase !== 'playing') return;
+        state.duckTimer = 0.65;
+        if (!sleigh.grounded) sleigh.vy = -22;
+        audio.playWhoosh(false);
+      }
+
+      function activateOverdrive() {
+        if (state.phase !== 'playing' || state.overdriveCharge < 100 || state.overdriveTimer > 0) return;
+        state.overdriveCharge = 0;
+        state.overdriveTimer = 6.0;
+        state.magnetTimer = Math.max(state.magnetTimer, 6.0);
+        audio.playOverdriveFanfare();
+        spawnBurst(sleigh.x, sleigh.y + 1, 0, 0xfef08a, 32, 14);
+        showCallout('JINGLE OVERDRIVE!', 'text-amber-200');
+        syncHUD();
+      }
+
+      function startGame() {
+        audio.ensure();
+        if (ui.pilotNameInput) {
+          playerName = sanitizePlayerName(ui.pilotNameInput.value);
+          ui.pilotNameInput.value = playerName === 'YOU' ? '' : playerName;
+          localStorage.setItem(STORAGE_PLAYER_NAME_KEY, playerName);
+        }
+        clearEntities();
+
+        const cfg = DIFFICULTY[state.difficulty];
+        state.score = 0;
+        state.gifts = 0;
+        state.distance = 0;
+        state.speed = cfg.baseSpeed;
+        state.combo = 1;
+        state.maxCombo = 1;
+        state.comboTimer = 0;
+        state.overdriveCharge = 0;
+        state.overdriveTimer = 0;
+        state.magnetTimer = shop.upgrades.magnet > 0 ? 7.5 : 0;
+        state.hasShield = shop.upgrades.shield > 0;
+        state.hitStopTimer = 0;
+        state.maxHearts = 3 + (shop.upgrades.heart || 0);
+        state.hearts = state.maxHearts;
+        state.invulnTimer = 0;
+        state.boostTimer = 0;
+        state.duckTimer = 0;
+        state.shakeTimer = 0;
+        state.isNewRecord = false;
+
+        sleigh.lane = 1;
+        sleigh.x = 0;
+        sleigh.y = 0.55;
+        sleigh.vy = 0;
+        sleigh.grounded = true;
+        sleigh.roll = 0;
+
+        state.nextSpawnZ = -34;
+        while (state.nextSpawnZ > SPAWN_Z) {
+          spawnRow(state.nextSpawnZ);
+          state.nextSpawnZ -= cfg.gap;
+        }
+
+        syncHUD();
+        setPhase('playing');
+        audio.playSleighBells(0.4);
+        showCallout('DASH AWAY!', 'text-amber-200');
+      }
+
+      function takeDamage() {
+        if (state.invulnTimer > 0 || state.boostTimer > 0 || state.overdriveTimer > 0) return;
+
+        if (state.hasShield) {
+          state.hasShield = false;
+          state.invulnTimer = 1.35;
+          state.hitStopTimer = 0.06;
+          state.shakeTimer = 0.28;
+          state.shakePower = 0.42;
+          audio.playShieldBreak();
+          spawnBurst(sleigh.x, sleigh.y + 0.9, 0, 0x38bdf8, 28, 12);
+          showCallout('FROST SHIELD SHATTERED!', 'text-sky-200');
+          syncHUD();
+          return;
+        }
+
+        state.hearts -= 1;
+        state.combo = 1;
+        state.comboTimer = 0;
+        state.invulnTimer = 1.4;
+        state.hitStopTimer = 0.085;
+        state.shakeTimer = 0.35;
+        state.shakePower = 0.55;
+
+        audio.playCollisionThud();
+        spawnBurst(sleigh.x, sleigh.y + 0.6, 0, 0xf43f5e, 22, 10);
+        ui.hitVignette.style.opacity = '1';
+        setTimeout(() => { ui.hitVignette.style.opacity = '0'; }, 170);
+
+        if (state.hearts <= 0) endGame();
+        else {
+          showCallout('BUMP! -1 HEART', 'text-rose-300');
+          syncHUD();
+        }
+      }
+
+      function endGame() {
+        const finalScore = Math.floor(state.score);
+        const prevPB = state.bestScore;
+        const prevHigh = Math.max(state.highScore, (highScores[0] && highScores[0].score) || 0);
+        const isNewPB = finalScore > prevPB;
+        const isNewHigh = finalScore > prevHigh;
+
+        if (isNewPB || isNewHigh || state.gifts > state.bestGifts || state.maxCombo > state.bestCombo) {
+          state.isNewRecord = true;
+        }
+        shop.wallet += state.gifts;
+        saveShop();
+        if (isNewPB) {
+          state.bestScore = finalScore;
+          localStorage.setItem(STORAGE_SCORE_KEY, String(state.bestScore));
+        }
+        if (finalScore > (personalBestsByPace[state.difficulty] || 0)) {
+          personalBestsByPace[state.difficulty] = finalScore;
+          localStorage.setItem(STORAGE_PB_BY_PACE_KEY, JSON.stringify(personalBestsByPace));
+        }
+        if (state.gifts > state.bestGifts) {
+          state.bestGifts = state.gifts;
+          localStorage.setItem(STORAGE_GIFTS_KEY, String(state.bestGifts));
+        }
+        if (state.maxCombo > state.bestCombo) {
+          state.bestCombo = state.maxCombo;
+          localStorage.setItem(STORAGE_COMBO_KEY, String(state.bestCombo));
+        }
+
+        if (finalScore > 0) {
+          highScores.push({ name: playerName, score: finalScore, gifts: state.gifts, pace: state.difficulty });
+          highScores = highScores.sort((a, b) => b.score - a.score).slice(0, 5);
+          localStorage.setItem(STORAGE_LEADERBOARD_KEY, JSON.stringify(highScores));
+          state.highScore = highScores[0].score;
+        }
+
+        ui.recordBanner.textContent = isNewHigh
+          ? '★ NEW ALL-TIME HIGH SCORE ★'
+          : isNewPB
+            ? '★ NEW PERSONAL BEST ★'
+            : '★ NEW HOLIDAY RECORD ★';
+        ui.recordBanner.classList.toggle('hidden', !state.isNewRecord);
+        ui.goScore.textContent = finalScore.toLocaleString();
+        ui.goGifts.textContent = state.gifts;
+        ui.goDistance.textContent = `${Math.floor(state.distance)} m`;
+        ui.goBest.textContent = Math.floor(state.bestScore).toLocaleString();
+        ui.goBestGifts.textContent = state.bestGifts;
+        ui.goCombo.textContent = state.maxCombo;
+        syncHUD();
+        setPhase('gameover');
+      }
+
+      // Keyboard
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code)) e.preventDefault();
+        if (code === 'KeyA' || code === 'ArrowLeft') moveLane(-1);
+        else if (code === 'KeyD' || code === 'ArrowRight') moveLane(1);
+        else if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') triggerJump();
+        else if (code === 'KeyS' || code === 'ArrowDown') triggerDuck();
+        else if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyE') activateOverdrive();
+        else if (code === 'KeyP' || code === 'Escape') {
+          if (state.phase === 'playing') setPhase('paused');
+          else if (state.phase === 'paused') setPhase('playing');
+        } else if (code === 'KeyM') {
+          ui.muteIcon.textContent = audio.toggleMute() ? '🔇' : '🔊';
+        } else if (code === 'KeyR' && state.phase !== 'menu') {
+          startGame();
+        }
+      });
+
+      // Swipe
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      canvas.addEventListener('pointerdown', (e) => { swipeStartX = e.clientX; swipeStartY = e.clientY; });
+      canvas.addEventListener('pointerup', (e) => {
+        if (state.phase !== 'playing') return;
+        const dx = e.clientX - swipeStartX;
+        const dy = e.clientY - swipeStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 26) moveLane(dx > 0 ? 1 : -1);
+        else if (dy < -32) triggerJump();
+        else if (dy > 32) triggerDuck();
+      });
+
+      // Buttons
+      document.getElementById('pad-left').addEventListener('pointerdown', (e) => { e.preventDefault(); moveLane(-1); });
+      document.getElementById('pad-right').addEventListener('pointerdown', (e) => { e.preventDefault(); moveLane(1); });
+      document.getElementById('pad-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerJump(); });
+      document.getElementById('pad-duck').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerDuck(); });
+      document.getElementById('pad-od').addEventListener('pointerdown', (e) => { e.preventDefault(); activateOverdrive(); });
+      document.getElementById('btn-overdrive').addEventListener('click', activateOverdrive);
+      document.getElementById('btn-overdrive-mobile').addEventListener('click', activateOverdrive);
+
+      document.getElementById('btn-start').addEventListener('click', startGame);
+      if (ui.pilotNameInput) {
+        ui.pilotNameInput.value = playerName === 'YOU' ? '' : playerName;
+        ui.pilotNameInput.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            startGame();
+          }
+        });
+        ui.pilotNameInput.addEventListener('change', () => {
+          playerName = sanitizePlayerName(ui.pilotNameInput.value);
+          localStorage.setItem(STORAGE_PLAYER_NAME_KEY, playerName);
+        });
+      }
+      document.getElementById('btn-shop').addEventListener('click', openShop);
+      document.getElementById('btn-menu-shop').addEventListener('click', openShop);
+      document.getElementById('btn-shop-close').addEventListener('click', closeShop);
+      document.getElementById('btn-shop-done').addEventListener('click', closeShop);
+
+      ui.shopSkins.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-shop-skin]');
+        if (!btn) return;
+        const item = SHOP_SKINS.find((s) => s.id === btn.dataset.shopSkin);
+        if (!item) return;
+        if (shop.ownedSkins.includes(item.id)) {
+          shop.equippedSkin = item.id;
+        } else if (shop.wallet >= item.cost) {
+          shop.wallet -= item.cost;
+          shop.ownedSkins.push(item.id);
+          shop.equippedSkin = item.id;
+          audio.playPowerup();
+        }
+        saveShop();
+        applyEquippedCosmetics();
+        renderShop();
+      });
+
+      ui.shopNoses.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-shop-nose]');
+        if (!btn) return;
+        const item = SHOP_NOSES.find((n) => n.id === btn.dataset.shopNose);
+        if (!item) return;
+        if (shop.ownedNoses.includes(item.id)) {
+          shop.equippedNose = item.id;
+        } else if (shop.wallet >= item.cost) {
+          shop.wallet -= item.cost;
+          shop.ownedNoses.push(item.id);
+          shop.equippedNose = item.id;
+          audio.playPowerup();
+        }
+        saveShop();
+        applyEquippedCosmetics();
+        renderShop();
+      });
+
+      ui.shopUpgrades.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-shop-upg]');
+        if (!btn) return;
+        const item = SHOP_UPGRADES.find((u) => u.id === btn.dataset.shopUpg);
+        if (!item) return;
+        const lvl = shop.upgrades[item.id] || 0;
+        if (lvl >= item.max || shop.wallet < item.cost) return;
+        shop.wallet -= item.cost;
+        shop.upgrades[item.id] = lvl + 1;
+        audio.playPowerup();
+        saveShop();
+        renderShop();
+      });
+      document.getElementById('btn-retry').addEventListener('click', startGame);
+      document.getElementById('btn-restart').addEventListener('click', () => { if (state.phase !== 'menu') startGame(); });
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (state.phase === 'playing') setPhase('paused');
+        else if (state.phase === 'paused') setPhase('playing');
+      });
+      document.getElementById('btn-resume').addEventListener('click', () => setPhase('playing'));
+      document.getElementById('btn-pause-restart').addEventListener('click', startGame);
+      document.getElementById('btn-pause-menu').addEventListener('click', () => setPhase('menu'));
+      document.getElementById('btn-menu').addEventListener('click', () => setPhase('menu'));
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        ui.muteIcon.textContent = audio.toggleMute() ? '🔇' : '🔊';
+      });
+      document.getElementById('btn-chimes').addEventListener('click', () => {
+        ui.chimesLabel.textContent = audio.toggleChimes() ? 'Chimes ON' : 'Chimes';
+      });
+
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.difficulty = btn.dataset.diff;
+          document.querySelectorAll('.diff-btn').forEach((b) => {
+            const active = b.dataset.diff === state.difficulty;
+            b.className = `diff-btn py-2.5 px-2 rounded-xl font-festive text-xs font-bold ${
+              active ? 'bg-amber-400/25 border border-amber-300 text-amber-100' : 'bg-slate-900/70 border border-slate-700 text-slate-200'
+            }`;
+          });
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================================
+      // 8. MAIN LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+      let hudAccum = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (state.phase === 'paused') {
+          renderer.render(scene, camera);
+          return;
+        }
+
+        state.elapsed += dt;
+        skyMat.uniforms.uTime.value = state.elapsed;
+
+        for (let i = 0; i < twinkleLights.length; i++) {
+          const tl = twinkleLights[i];
+          tl.mesh.scale.setScalar(0.65 + 0.55 * Math.sin(state.elapsed * 3.4 + tl.phase));
+        }
+
+        const snowAttr = snowGeo.getAttribute('position');
+        for (let i = 0; i < snowCount; i++) {
+          let y = snowAttr.getY(i) - (4.5 + (i % 3) * 1.4) * dt;
+          let z = snowAttr.getZ(i) + (state.phase === 'playing' ? state.speed * 0.45 : 8) * dt;
+          if (y < 0) y = 26;
+          if (z > 16) z = -135;
+          snowAttr.setY(i, y);
+          snowAttr.setZ(i, z);
+        }
+        snowAttr.needsUpdate = true;
+
+        const gallop = Math.sin(state.elapsed * (state.phase === 'playing' ? state.speed * 0.42 : 7));
+        deerLegs[0].rotation.x = gallop * 0.65;
+        deerLegs[3].rotation.x = gallop * 0.65;
+        deerLegs[1].rotation.x = -gallop * 0.65;
+        deerLegs[2].rotation.x = -gallop * 0.65;
+        reindeerGroup.position.y = Math.max(0, gallop * 0.14);
+
+        if (state.phase !== 'playing') {
+          playerRig.position.set(Math.sin(state.elapsed * 0.9) * 1.6, 0.55, 0);
+          playerRig.rotation.z = -Math.cos(state.elapsed * 0.9) * 0.08;
+          camera.position.x += (playerRig.position.x * 0.45 - camera.position.x) * Math.min(1, dt * 3);
+          camera.position.y = 4.35 + Math.sin(state.elapsed * 0.8) * 0.22;
+          camera.lookAt(playerRig.position.x * 0.25, 1.4, -22);
+          renderer.render(scene, camera);
+          return;
+        }
+
+        if (state.hitStopTimer > 0) {
+          state.hitStopTimer = Math.max(0, state.hitStopTimer - dt);
+          renderer.render(scene, camera);
+          return;
+        }
+
+        const cfg = DIFFICULTY[state.difficulty];
+        if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+        if (state.boostTimer > 0) state.boostTimer = Math.max(0, state.boostTimer - dt);
+        if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+        if (state.overdriveTimer > 0) state.overdriveTimer = Math.max(0, state.overdriveTimer - dt);
+        if (state.duckTimer > 0) state.duckTimer = Math.max(0, state.duckTimer - dt);
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) state.combo = 1;
+        }
+
+        const odMult = state.overdriveTimer > 0 ? 2.0 : 1.0;
+        const rampSpeed = Math.min(cfg.maxSpeed, cfg.baseSpeed + state.distance * cfg.ramp * 0.055);
+        const targetSpeed = rampSpeed * (state.overdriveTimer > 0 ? 1.56 : (state.boostTimer > 0 ? 1.44 : 1.0));
+        state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 5);
+
+        const dzMove = state.speed * dt;
+        state.distance += dzMove * 0.35;
+        state.score += dzMove * 0.7 * state.combo * cfg.mult * odMult;
+
+        for (let i = 0; i < sceneryTrees.length; i++) {
+          sceneryTrees[i].position.z += dzMove;
+          if (sceneryTrees[i].position.z > 16) sceneryTrees[i].position.z -= 42 * 4.4;
+        }
+        for (let i = 0; i < cottages.length; i++) {
+          cottages[i].position.z += dzMove * 0.85;
+          if (cottages[i].position.z > 18) cottages[i].position.z -= 10 * 19;
+        }
+        for (let i = 0; i < peaks.length; i++) {
+          peaks[i].position.z += dzMove * 0.25;
+          if (peaks[i].position.z > 24) peaks[i].position.z -= 14 * 16;
+        }
+        for (let i = 0; i < lanePosts.length; i++) {
+          lanePosts[i].position.z += dzMove;
+          if (lanePosts[i].position.z > 16) lanePosts[i].position.z -= 24 * 6.5;
+        }
+
+        const targetX = LANES[sleigh.lane];
+        const dxLane = targetX - sleigh.x;
+        sleigh.x += dxLane * Math.min(1, dt * 14);
+        sleigh.roll += (-dxLane * 0.14 - sleigh.roll) * Math.min(1, dt * 12);
+
+        if (!sleigh.grounded) {
+          sleigh.vy -= 34 * dt;
+          sleigh.y += sleigh.vy * dt;
+          if (sleigh.y <= 0.55) {
+            sleigh.y = 0.55;
+            sleigh.vy = 0;
+            sleigh.grounded = true;
+          }
+        } else {
+          sleigh.y = 0.55 + Math.sin(state.elapsed * 11) * 0.045;
+        }
+
+        const isDucking = state.duckTimer > 0 && sleigh.grounded;
+        playerRig.position.set(sleigh.x, sleigh.y, 0);
+        playerRig.rotation.z = sleigh.roll;
+        playerRig.scale.y = isDucking ? 0.56 : 1.0;
+        playerRig.visible = state.invulnTimer <= 0 || Math.floor(state.invulnTimer * 18) % 2 === 0;
+
+        shieldBubble.material.opacity = state.hasShield
+          ? 0.28 + Math.sin(state.elapsed * 10) * 0.08
+          : (state.boostTimer > 0 || state.overdriveTimer > 0 ? 0.36 + Math.sin(state.elapsed * 18) * 0.1 : 0);
+        shieldBubble.rotation.y += dt * 3;
+        magnetRing.material.opacity = state.magnetTimer > 0 ? 0.55 + Math.sin(state.elapsed * 14) * 0.2 : 0;
+        magnetRing.rotation.z += dt * 4.5;
+        sleighLamp.position.set(sleigh.x, sleigh.y + 1.4, -3.2);
+
+        if (Math.random() < (state.overdriveTimer > 0 ? 0.85 : 0.35)) {
+          spawnBurst(sleigh.x + (Math.random() - 0.5) * 1.3, sleigh.y + 0.4, 1.5, state.overdriveTimer > 0 ? 0xfef08a : 0x34d399, 1, 2.5);
+        }
+
+        state.nextSpawnZ += dzMove;
+        while (state.nextSpawnZ > SPAWN_Z) {
+          spawnRow(SPAWN_Z + (state.nextSpawnZ - SPAWN_Z));
+          state.nextSpawnZ -= cfg.gap;
+        }
+
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const e = entities[i];
+          e.z += dzMove;
+          e.mesh.position.z = e.z;
+          if (e.shadowMesh) {
+            e.shadowMesh.position.z = e.z;
+            e.shadowMesh.position.x = e.subtype === 'swing' ? e.x + Math.sin(state.elapsed * 3.1 + e.phase) * 1.1 : e.x;
+          }
+
+          if (e.subtype === 'swing') {
+            e.mesh.rotation.z = Math.sin(state.elapsed * 3.1 + e.phase) * 0.52;
+          } else if (e.kind === 'gift' || e.kind === 'star' || e.kind === 'magnet' || e.kind === 'shield') {
+            e.mesh.rotation.y += dt * 2.8;
+            if (state.magnetTimer > 0 && !e.collected && e.z > -38 && e.z < 6) {
+              e.x += (sleigh.x - e.x) * Math.min(1, dt * 8.5);
+              e.y += (sleigh.y + 0.7 - e.y) * Math.min(1, dt * 8.5);
+              e.mesh.position.x = e.x;
+              e.mesh.position.y = e.y;
+            }
+          }
+
+          const nearZ = Math.abs(e.z) < 1.65;
+          const sameLane = Math.abs(e.x - sleigh.x) < 1.25;
+
+          if (e.kind === 'gift' && !e.collected && nearZ && sameLane && Math.abs(e.y - sleigh.y) < 1.85) {
+            e.collected = true;
+            e.mesh.visible = false;
+            state.gifts += 1;
+            state.combo = Math.min(12, state.combo + 1);
+            state.maxCombo = Math.max(state.maxCombo, state.combo);
+            state.comboTimer = state.comboDuration;
+            state.overdriveCharge = Math.min(100, state.overdriveCharge + 14);
+            state.score += 150 * state.combo * cfg.mult * odMult;
+            audio.playGiftJingle(state.combo);
+            spawnBurst(e.x, e.y, e.z, 0x34d399, 14, 7);
+            showCallout(`GIFT +${Math.round(150 * state.combo * odMult)}`, 'text-emerald-200');
+          } else if (e.kind === 'star' && !e.collected && nearZ && sameLane && Math.abs(e.y - sleigh.y) < 2.0) {
+            e.collected = true;
+            e.mesh.visible = false;
+            state.combo = Math.min(12, state.combo + 2);
+            state.maxCombo = Math.max(state.maxCombo, state.combo);
+            state.comboTimer = state.comboDuration;
+            state.overdriveCharge = Math.min(100, state.overdriveCharge + 22);
+            state.score += 250 * state.combo * cfg.mult * odMult;
+            audio.playStarChime();
+            spawnBurst(e.x, e.y, e.z, 0xfde047, 16, 8);
+            showCallout(`STAR x${state.combo}!`, 'text-amber-200');
+          } else if (e.kind === 'magnet' && !e.collected && nearZ && sameLane && Math.abs(e.y - sleigh.y) < 2.0) {
+            e.collected = true;
+            e.mesh.visible = false;
+            state.magnetTimer = 7.5;
+            audio.playPowerup();
+            spawnBurst(e.x, e.y, e.z, 0xfbbf24, 18, 9);
+            showCallout('GIFT MAGNET!', 'text-amber-200');
+          } else if (e.kind === 'shield' && !e.collected && nearZ && sameLane && Math.abs(e.y - sleigh.y) < 2.0) {
+            e.collected = true;
+            e.mesh.visible = false;
+            state.hasShield = true;
+            audio.playPowerup();
+            spawnBurst(e.x, e.y, e.z, 0x38bdf8, 18, 9);
+            showCallout('FROST SHIELD!', 'text-sky-200');
+          } else if (e.kind === 'boost' && !e.collected && Math.abs(e.z) < 3.4 && sameLane && sleigh.grounded) {
+            e.collected = true;
+            state.boostTimer = 2.4;
+            state.overdriveCharge = Math.min(100, state.overdriveCharge + 18);
+            state.score += 200 * state.combo * odMult;
+            audio.playWhoosh(true);
+            spawnBurst(sleigh.x, sleigh.y + 0.5, 0, 0x34d399, 18, 9);
+            showCallout('PEPPERMINT SURGE!', 'text-emerald-200');
+          } else if (e.kind === 'obstacle' && !e.hit) {
+            const clearsArch = e.requireDuck && isDucking;
+            const clearsGround = !e.requireDuck && sleigh.y > e.h - 0.15;
+
+            if (nearZ && sameLane && !clearsArch && !clearsGround) {
+              if (state.boostTimer > 0 || state.overdriveTimer > 0) {
+                e.hit = true;
+                e.mesh.visible = false;
+                state.score += 180 * state.combo * odMult;
+                state.shakeTimer = 0.16;
+                state.shakePower = 0.25;
+                audio.playGiftJingle(state.combo + 1);
+                spawnBurst(e.x, 1.2, e.z, 0xfbbf24, 20, 11);
+                showCallout('SMASHED +180', 'text-amber-200');
+              } else {
+                e.hit = true;
+                takeDamage();
+              }
+            } else if (!e.passed && e.z > 1.8) {
+              e.passed = true;
+              if (Math.abs(e.x - sleigh.x) < 2.25 && !sameLane) {
+                state.overdriveCharge = Math.min(100, state.overdriveCharge + 10);
+                state.score += 120 * state.combo * odMult;
+                audio.playSleighBells(0.5);
+                showCallout('NEAR MISS +120', 'text-sky-200');
+              }
+            }
+          }
+
+          if (e.z > DESPAWN_Z) {
+            if (e.shadowMesh) scene.remove(e.shadowMesh);
+            scene.remove(e.mesh);
+            entities.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            scene.remove(p.mesh);
+            particles.splice(i, 1);
+            continue;
+          }
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.vy -= 12 * dt;
+          const r = 1 - p.life / p.maxLife;
+          p.mesh.scale.setScalar(r);
+          p.mesh.material.opacity = r;
+        }
+
+        const targetFov = BASE_FOV + (state.overdriveTimer > 0 ? 18 : (state.boostTimer > 0 ? 12 : ((state.speed - cfg.baseSpeed) / cfg.maxSpeed) * 7));
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 7);
+        camera.updateProjectionMatrix();
+
+        ribbonMat.opacity = Math.min(0.85, 0.25 + (state.speed / cfg.maxSpeed) * 0.42 + (state.overdriveTimer > 0 ? 0.22 : 0));
+        ribbonMat.color.setHex(state.overdriveTimer > 0 ? 0xfef08a : (state.boostTimer > 0 ? 0x34d399 : 0xfde68a));
+
+        let sx = 0, sy = 0;
+        if (state.shakeTimer > 0) {
+          state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+          sx = (Math.random() - 0.5) * state.shakePower;
+          sy = (Math.random() - 0.5) * state.shakePower;
+        }
+        camera.position.x += (sleigh.x * 0.55 + sx - camera.position.x) * Math.min(1, dt * 8);
+        camera.position.y += (4.2 + sleigh.y * 0.25 + sy - camera.position.y) * Math.min(1, dt * 8);
+        camera.lookAt(sleigh.x * 0.35, 1.35, -20);
+
+        ui.boostVignette.style.opacity = state.boostTimer > 0 ? '1' : '0';
+        ui.overdriveLines.style.opacity = state.overdriveTimer > 0 ? '1' : '0';
+
+        hudAccum += dt;
+        if (hudAccum >= 0.06) {
+          hudAccum = 0;
+          syncHUD();
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      syncHUD();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
