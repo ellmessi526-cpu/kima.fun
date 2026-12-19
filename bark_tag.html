@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bark &amp; Tag</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1320;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+    #canvasWrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="text-slate-100">
+  <div id="canvasWrap"></div>
+
+  <!-- Floating Dog Name / IT Badges -->
+  <div id="dogTagsLayer" class="fixed inset-0 z-10 pointer-events-none overflow-hidden"></div>
+
+  <!-- Top HUD -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div class="px-3 py-1.5 rounded-xl bg-slate-900/85 border border-white/10 backdrop-blur text-xs font-semibold">
+        Status: <span id="statusLabel" class="text-emerald-400">SAFE RUNNER</span>
+      </div>
+      <div class="px-3 py-1.5 rounded-xl bg-slate-900/85 border border-white/10 backdrop-blur text-xs font-semibold">
+        Time: <span id="timeLabel" class="text-sky-300">1:30</span>
+      </div>
+      <div class="px-3 py-1.5 rounded-xl bg-slate-900/85 border border-white/10 backdrop-blur text-xs font-semibold">
+        Coins: <span id="coinsLabel" class="text-amber-300">0</span>
+      </div>
+      <div class="px-3 py-1.5 rounded-xl bg-slate-900/85 border border-white/10 backdrop-blur text-xs font-semibold">
+        Streak: <span id="streakLabel" class="text-fuchsia-300">0</span>
+      </div>
+      <div class="px-3 py-1.5 rounded-xl bg-slate-900/85 border border-white/10 backdrop-blur text-xs font-semibold flex items-center gap-2">
+        <span>Dash</span>
+        <span class="w-14 h-2 rounded-full bg-slate-800 overflow-hidden inline-block align-middle">
+          <span id="dashBar" class="block h-full bg-amber-400 transition-all duration-75" style="width:100%"></span>
+        </span>
+        <span>Bark</span>
+        <span class="w-14 h-2 rounded-full bg-slate-800 overflow-hidden inline-block align-middle">
+          <span id="barkBar" class="block h-full bg-sky-400 transition-all duration-75" style="width:100%"></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="camBtn" class="px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 text-xs font-semibold">
+        📷 Chase
+      </button>
+      <button id="resetCamBtn" class="px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 text-xs font-semibold">
+        🎯 Reset
+      </button>
+      <button id="soundBtn" class="px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 text-xs font-semibold">
+        🔊 Sound
+      </button>
+      <button id="shopBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/30 via-orange-500/25 to-amber-400/25 hover:from-amber-400/40 hover:to-orange-400/35 border border-amber-300/50 text-amber-100 text-xs font-bold shadow-sm shadow-amber-950/50 transition flex items-center gap-1.5">
+        <span id="hudBreedSwatch" class="w-3.5 h-3.5 rounded-full border border-white/50 shadow-inner" style="background:#f59e0b"></span>
+        <span>🦴 Breeds</span>
+      </button>
+      <button id="setupBtn" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-semibold">
+        ⚙️ Menu
+      </button>
+      <button id="quickPlayBtn" class="px-3 py-1.5 rounded-xl bg-amber-400/25 hover:bg-amber-400/35 border border-amber-300/40 text-amber-100 text-xs font-semibold">
+        ▶ Play
+      </button>
+      <button id="restartBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">
+        ↻ Restart
+      </button>
+    </div>
+  </header>
+
+  <!-- Radar Minimap -->
+  <div class="fixed bottom-12 right-3 z-20 p-2 rounded-2xl bg-slate-900/80 border border-white/10 backdrop-blur pointer-events-none">
+    <canvas id="radarCanvas" width="112" height="112" class="rounded-xl bg-emerald-950/70"></canvas>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-slate-950/90 border border-white/15 text-xs font-semibold text-white opacity-0 transition-opacity duration-200 pointer-events-none"></div>
+  <div id="errBanner" class="hidden fixed bottom-12 left-3 z-40 max-w-md px-3 py-2 rounded-xl bg-rose-950/95 border border-rose-400/50 text-xs text-rose-100 pointer-events-none"></div>
+
+  <!-- Breed Shop Modal -->
+  <div id="shopModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-white/15 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold">🦴 Dog Breeds</h2>
+        <button id="closeShopBtn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs">✕</button>
+      </div>
+      <div id="breedList" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Setup / Lobby Modal -->
+  <div id="setupModal" class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-gradient-to-b from-slate-900/95 to-slate-950/95 border border-white/15 p-6 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300 mb-1.5">
+            🐾 3D Park Tag
+          </div>
+          <h2 class="text-xl font-extrabold tracking-tight text-white">Bark &amp; Tag</h2>
+          <p class="text-xs text-slate-400">Pick your arena, rival pack size, and jump straight in.</p>
+        </div>
+        <button id="closeSetupBtn" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">✕</button>
+      </div>
+
+      <!-- Visual Map Selector -->
+      <div>
+        <label class="block text-xs text-slate-300 mb-2 font-semibold">Arena Map</label>
+        <select id="mapSelect" class="sr-only">
+          <option value="park">Sunny Park</option>
+          <option value="lagoon">Lagoon Romagnolo</option>
+          <option value="autumn">Autumn Grove</option>
+          <option value="sunset">Sunset Boardwalk</option>
+          <option value="alpine">Alpine Meadow</option>
+        </select>
+        <div id="mapCards" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" data-map="park" class="map-card group text-left p-2.5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-emerald-400/60 ring-2 ring-emerald-400/30 transition">
+            <div class="h-9 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-600 mb-1.5 flex items-center justify-center text-base shadow-inner">☀️</div>
+            <div class="text-xs font-bold text-white">Sunny Park</div>
+            <div class="text-[10px] text-slate-400">Classic meadow</div>
+          </button>
+          <button type="button" data-map="lagoon" class="map-card group text-left p-2.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-white/10 transition">
+            <div class="h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-700 mb-1.5 flex items-center justify-center text-base shadow-inner">🌊</div>
+            <div class="text-xs font-bold text-white">Lagoon Romagnolo</div>
+            <div class="text-[10px] text-slate-400">Shimmering lagoon</div>
+          </button>
+          <button type="button" data-map="autumn" class="map-card group text-left p-2.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-white/10 transition">
+            <div class="h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-700 mb-1.5 flex items-center justify-center text-base shadow-inner">🍂</div>
+            <div class="text-xs font-bold text-white">Autumn Grove</div>
+            <div class="text-[10px] text-slate-400">Golden leaves</div>
+          </button>
+          <button type="button" data-map="sunset" class="map-card group text-left p-2.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-white/10 transition">
+            <div class="h-9 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-800 mb-1.5 flex items-center justify-center text-base shadow-inner">🌅</div>
+            <div class="text-xs font-bold text-white">Sunset Boardwalk</div>
+            <div class="text-[10px] text-slate-400">Dusk horizon</div>
+          </button>
+          <button type="button" data-map="alpine" class="map-card group text-left p-2.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-white/10 transition">
+            <div class="h-9 rounded-xl bg-gradient-to-br from-teal-300 to-slate-700 mb-1.5 flex items-center justify-center text-base shadow-inner">⛰️</div>
+            <div class="text-xs font-bold text-white">Alpine Meadow</div>
+            <div class="text-[10px] text-slate-400">Crisp mountain air</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bots & Breed Summary -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-3 rounded-2xl bg-slate-800/75 border border-white/10">
+          <label class="block text-xs text-slate-300 mb-2 font-semibold">Rival Bots</label>
+          <input id="botCountInput" type="number" min="1" max="3" value="3" class="sr-only" />
+          <div id="botPills" class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-bots="1" class="bot-pill py-2 rounded-xl border text-xs font-bold transition">1</button>
+            <button type="button" data-bots="2" class="bot-pill py-2 rounded-xl border text-xs font-bold transition">2</button>
+            <button type="button" data-bots="3" class="bot-pill py-2 rounded-xl border text-xs font-bold transition">3</button>
+          </div>
+        </div>
+        <button type="button" id="lobbyShopBtn" class="group p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/20 via-slate-900/90 to-orange-500/15 hover:from-amber-400/30 hover:to-orange-400/25 border border-amber-300/35 text-left transition flex items-center justify-between gap-3 shadow-md shadow-black/20">
+          <div class="flex items-center gap-3 min-w-0">
+            <span id="lobbyBreedSwatch" class="w-10 h-10 rounded-xl border border-white/30 shrink-0 shadow-inner" style="background:linear-gradient(135deg,#f59e0b 55%,#fef3c7 55%)"></span>
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Equipped Breed</div>
+              <div id="lobbyBreedName" class="text-sm font-extrabold text-white truncate">Pembroke Corgi</div>
+              <div class="text-[10px] text-amber-100/75">Swap or unlock coats</div>
+            </div>
+          </div>
+          <span class="px-2 py-1 rounded-lg bg-amber-300/20 group-hover:bg-amber-300/30 text-amber-200 text-xs font-bold shrink-0">→</span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-800/80 border border-white/10">
+        <div>
+          <div class="text-xs font-semibold text-slate-100">2-Player Couch Co-Op</div>
+          <div class="text-[11px] text-slate-400">P2 uses IJKL + Right Shift/Enter</div>
+        </div>
+        <input id="twoPlayerToggle" type="checkbox" class="w-4 h-4 accent-emerald-400" />
+      </div>
+
+      <button id="startRoundBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition">
+        ▶ Start Round
+      </button>
+    </div>
+  </div>
+
+  <!-- Round Over Overlay -->
+  <div id="endModal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-white/15 p-6 text-center shadow-2xl">
+      <h2 class="text-xl font-extrabold mb-1">Round Complete!</h2>
+      <p id="endSummary" class="text-sm text-slate-300 mb-5"></p>
+      <button id="playAgainBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
+        Play Again
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Controls Hint -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/85 border border-white/15 text-[11px] text-slate-200 whitespace-nowrap shadow-lg">
+    <span class="hidden md:inline text-slate-300">WASD / Arrows: Move • Drag: Orbit • Scroll: Zoom</span>
+    <button type="button" id="hudDashBtn" class="px-2.5 py-1 rounded-full bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/50 text-amber-100 font-bold transition">⚡ Dash</button>
+    <button type="button" id="hudBarkBtn" class="px-2.5 py-1 rounded-full bg-sky-400/25 hover:bg-sky-400/40 border border-sky-300/50 text-sky-100 font-bold transition">🔊 Bark</button>
+  </footer>
+
+  <script>
+    (() => {
+      const wrap = document.getElementById('canvasWrap');
+      const dogTagsLayer = document.getElementById('dogTagsLayer');
+      const toastEl = document.getElementById('toast');
+      const errBanner = document.getElementById('errBanner');
+
+      window.addEventListener('error', (ev) => {
+        if (errBanner) {
+          errBanner.textContent = `Runtime error: ${ev.message || 'Unknown error'}`;
+          errBanner.classList.remove('hidden');
+        }
+      });
+
+      function showToast(msg, ms = 1400) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.add('opacity-0'), ms);
+      }
+
+      if (typeof THREE === 'undefined') {
+        wrap.innerHTML = '<div class="h-full flex items-center justify-center p-6 text-center text-sm text-slate-300">Three.js failed to load from CDN. Check network access and click Preview again.</div>';
+        return;
+      }
+
+      const PARK_HALF = 52;
+      const MAPS = {
+        park: {
+          name: 'Sunny Park',
+          sky: 0x87ceeb,
+          fog: 0x9fd3ea,
+          ground: 0x2e7d32,
+          fence: 0xf1f5f9,
+          water: false,
+        },
+        lagoon: {
+          name: 'Lagoon Romagnolo',
+          sky: 0x38bdf8,
+          fog: 0xbae6fd,
+          ground: 0x0f766e,
+          fence: 0xf8fafc,
+          water: true,
+        },
+        sunset: {
+          name: 'Sunset Boardwalk',
+          sky: 0xf97316,
+          fog: 0xfdba74,
+          ground: 0x3f6212,
+          fence: 0xfef08a,
+          water: false,
+        },
+        alpine: {
+          name: 'Alpine Meadow',
+          sky: 0x7dd3fc,
+          fog: 0xe0f2fe,
+          ground: 0x15803d,
+          fence: 0xf8fafc,
+          water: true,
+        },
+      };
+      const BREEDS = [
+        { id: 'corgi', name: 'Pembroke Corgi', cost: 0, speed: 14.5, color: 0xf59e0b, accent: 0xfef3c7 },
+        { id: 'beagle', name: 'Beagle', cost: 40, speed: 15.4, color: 0xd97706, accent: 0xf8fafc },
+        { id: 'poodle', name: 'Royal Poodle', cost: 85, speed: 16.3, color: 0xf472b6, accent: 0xfce7f3 },
+        { id: 'bernese', name: 'Bernese', cost: 130, speed: 17.0, color: 0x334155, accent: 0xfb923c },
+        { id: 'lagotto', name: 'Lagotto Romagnolo', cost: 160, speed: 18.2, color: 0xb47b52, accent: 0xfef3c7, tag: 'Curly Water Dog' },
+        { id: 'husky', name: 'Arctic Husky', cost: 230, speed: 18.8, color: 0x94a3b8, accent: 0xf8fafc },
+      ];
+
+      const STORAGE_KEY = 'bark_and_tag_3d_save_v1';
+      let save = { coins: 0, owned: ['corgi'], equipped: 'corgi', sound: true };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (parsed && Array.isArray(parsed.owned)) save = { ...save, ...parsed };
+      } catch (_) {}
+
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (_) {}
+      }
+
+      function getBreed(id) {
+        return BREEDS.find((b) => b.id === id) || BREEDS[0];
+      }
+
+      function renderShop() {
+        const list = document.getElementById('breedList');
+        if (!list) return;
+        list.innerHTML = '';
+        BREEDS.forEach((b) => {
+          const owned = save.owned.includes(b.id);
+          const equipped = save.equipped === b.id;
+          const canAfford = save.coins >= b.cost;
+          const swatch = `#${b.color.toString(16).padStart(6, '0')}`;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-800/80 border border-white/10';
+          row.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-lg border border-white/20 shrink-0" style="background:${swatch}"></span>
+              <div>
+                <div class="text-sm font-bold text-white">${b.name}</div>
+                <div class="text-[11px] text-slate-400">Speed ${b.speed.toFixed(1)} • ${b.tag ? `${b.tag} • ` : ''}${owned ? 'Unlocked' : `${b.cost} Coins`}</div>
+              </div>
+            </div>
+            <button class="px-3 py-1.5 rounded-lg text-xs font-bold ${
+              equipped
+                ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                : owned
+                  ? 'bg-sky-500 hover:bg-sky-400 text-slate-950'
+                  : canAfford
+                    ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                    : 'bg-slate-700 text-slate-400 cursor-not-allowed'
+            }">${equipped ? 'Equipped' : owned ? 'Equip' : `Buy (${b.cost})`}</button>
+          `;
+          const btn = row.querySelector('button');
+          btn.addEventListener('click', () => {
+            if (equipped) return;
+            if (owned) {
+              save.equipped = b.id;
+              persist();
+              syncHUD();
+              renderShop();
+              resetRound();
+              showToast(`Equipped ${b.name}!`);
+            } else if (canAfford) {
+              save.coins -= b.cost;
+              save.owned.push(b.id);
+              save.equipped = b.id;
+              persist();
+              syncHUD();
+              renderShop();
+              resetRound();
+              showToast(`Adopted ${b.name}!`);
+            } else {
+              showToast(`Need ${b.cost - save.coins} more coins`, 1300);
+            }
+          });
+          list.appendChild(row);
+        });
+      }
+
+      // WebAudio SFX
+      let audioCtx = null;
+      function beep(freq = 520, dur = 0.09, type = 'triangle', gainVal = 0.08) {
+        if (!save.sound) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.value = gainVal;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      // Three.js Scene
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87ceeb);
+      scene.fog = new THREE.FogExp2(0x9fd3ea, 0.0085);
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 260);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      wrap.appendChild(renderer.domElement);
+
+      // Lighting
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x14532d, 0.9);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      dirLight.position.set(36, 58, 28);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(2048, 2048);
+      const d = 65;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      const worldGroup = new THREE.Group();
+      const fxGroup = new THREE.Group();
+      scene.add(worldGroup);
+      scene.add(fxGroup);
+
+      // Sky dome + sun
+      const skyMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(180, 24, 16),
+        new THREE.MeshBasicMaterial({ color: 0x87ceeb, side: THREE.BackSide, depthWrite: false })
+      );
+      scene.add(skyMesh);
+
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(8, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      sunMesh.position.set(70, 95, -60);
+      scene.add(sunMesh);
+
+      // Drifting clouds for fuller sky depth
+      const clouds = [];
+      for (let i = 0; i < 10; i++) {
+        const cg = new THREE.Group();
+        const puffMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
+        [[-1.8, 0, 0, 2.2], [0, 0.7, 0.3, 2.8], [1.9, -0.1, -0.2, 2.1]].forEach(([px, py, pz, r]) => {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), puffMat);
+          p.position.set(px, py, pz);
+          cg.add(p);
+        });
+        const ang = (Math.PI * 2 * i) / 10;
+        const rad = 55 + (i % 3) * 28;
+        cg.position.set(Math.cos(ang) * rad, 34 + (i % 2) * 8, Math.sin(ang) * rad);
+        scene.add(cg);
+        clouds.push({ group: cg, speed: 0.6 + (i % 3) * 0.25 });
+      }
+
+      let lagoonWater = null;
+      let boardwalkDeck = null;
+      let groundMat = null;
+      let fenceMat = null;
+
+      // Procedural turf/meadow texture so the arena floor has crisp grain instead of flat color
+      function makeGroundTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 6500; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const v = 205 + Math.floor(Math.random() * 48);
+          ctx.fillStyle = `rgba(${v},${v + 4},${v - 6},0.22)`;
+          ctx.fillRect(x, y, 2, 6);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 2;
+        for (let g = 0; g <= 512; g += 64) {
+          ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(16, 16);
+        return tex;
+      }
+
+      function applyMapTheme(mapKey) {
+        const cfg = MAPS[mapKey] || MAPS.park;
+        scene.background = new THREE.Color(cfg.sky);
+        scene.fog = new THREE.FogExp2(cfg.fog, 0.0068);
+        skyMesh.material.color.setHex(cfg.sky);
+        if (groundMat) groundMat.color.setHex(cfg.ground);
+        if (fenceMat) fenceMat.color.setHex(cfg.fence);
+        if (lagoonWater) lagoonWater.visible = Boolean(cfg.water);
+        if (boardwalkDeck) boardwalkDeck.visible = Boolean(cfg.water) || mapKey === 'sunset';
+      }
+
+      // Ground
+      groundMat = new THREE.MeshStandardMaterial({
+        color: 0x2e7d32,
+        map: makeGroundTexture(),
+        roughness: 0.9,
+      });
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(PARK_HALF * 2.3, PARK_HALF * 2.3),
+        groundMat
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      worldGroup.add(ground);
+
+      // Center plaza ring + crossing park walkways so movement & speed read immediately
+      const pathMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.85 });
+      const plaza = new THREE.Mesh(new THREE.RingGeometry(5.5, 8.6, 42), pathMat);
+      plaza.rotation.x = -Math.PI / 2;
+      plaza.position.y = 0.04;
+      plaza.receiveShadow = true;
+      worldGroup.add(plaza);
+
+      // Decorative plaza compass star
+      const plazaStar = new THREE.Mesh(
+        new THREE.RingGeometry(2.1, 2.75, 6),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 })
+      );
+      plazaStar.rotation.x = -Math.PI / 2;
+      plazaStar.position.y = 0.05;
+      worldGroup.add(plazaStar);
+
+      const walkNS = new THREE.Mesh(new THREE.PlaneGeometry(4.4, PARK_HALF * 1.85), pathMat);
+      walkNS.rotation.x = -Math.PI / 2;
+      walkNS.position.y = 0.03;
+      walkNS.receiveShadow = true;
+      worldGroup.add(walkNS);
+
+      const walkEW = new THREE.Mesh(new THREE.PlaneGeometry(PARK_HALF * 1.85, 4.4), pathMat);
+      walkEW.rotation.x = -Math.PI / 2;
+      walkEW.position.y = 0.03;
+      walkEW.receiveShadow = true;
+      worldGroup.add(walkEW);
+
+      // Lagoon Romagnolo shimmering water patch + sandy rim + boardwalk piers
+      const sandRim = new THREE.Mesh(
+        new THREE.RingGeometry(14.2, 16.4, 42),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.92 })
+      );
+      sandRim.rotation.x = -Math.PI / 2;
+      sandRim.position.set(0, 0.06, 0);
+      worldGroup.add(sandRim);
+
+      lagoonWater = new THREE.Mesh(
+        new THREE.CircleGeometry(14.4, 42),
+        new THREE.MeshStandardMaterial({
+          color: 0x0ea5e9,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.3,
+          roughness: 0.16,
+          metalness: 0.42,
+          transparent: true,
+          opacity: 0.85,
+        })
+      );
+      lagoonWater.rotation.x = -Math.PI / 2;
+      lagoonWater.position.set(0, 0.1, 0);
+      lagoonWater.visible = false;
+      worldGroup.add(lagoonWater);
+
+      boardwalkDeck = new THREE.Group();
+      const plankMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.82 });
+      const pierN = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 13), plankMat);
+      pierN.position.set(0, 0.16, -15.5);
+      pierN.receiveShadow = true;
+      const pierS = pierN.clone();
+      pierS.position.z = 15.5;
+      boardwalkDeck.add(pierN, pierS);
+      boardwalkDeck.visible = false;
+      worldGroup.add(boardwalkDeck);
+
+      // Flowerbeds & bushes along the arena corners
+      const bushColors = [0x16a34a, 0x22c55e, 0xf43f5e, 0xfbbf24, 0x38bdf8];
+      [[-20, -20], [20, -20], [-20, 20], [20, 20], [0, -34], [0, 34], [-34, 0], [34, 0]].forEach(([fx, fz], i) => {
+        const fg = new THREE.Group();
+        const bush = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.45, 1),
+          new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x15803d : 0x166534, roughness: 0.85 })
+        );
+        bush.position.y = 0.9;
+        bush.castShadow = true;
+        fg.add(bush);
+        for (let b = 0; b < 5; b++) {
+          const ang = (Math.PI * 2 * b) / 5 + i;
+          const flower = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24, 8, 6),
+            new THREE.MeshStandardMaterial({ color: bushColors[(i + b) % bushColors.length], roughness: 0.5 })
+          );
+          flower.position.set(Math.cos(ang) * 1.15, 1.35, Math.sin(ang) * 1.15);
+          fg.add(flower);
+        }
+        fg.position.set(fx, 0, fz);
+        worldGroup.add(fg);
+      });
+
+      // Perimeter park fence posts and rails
+      fenceMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+      for (let p = -PARK_HALF; p <= PARK_HALF; p += 8) {
+        [
+          [p, -PARK_HALF],
+          [p, PARK_HALF],
+          [-PARK_HALF, p],
+          [PARK_HALF, p],
+        ].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.7, 0.42), fenceMat);
+          post.position.set(px, 1.35, pz);
+          post.castShadow = true;
+          worldGroup.add(post);
+        });
+      }
+
+      const spanLen = PARK_HALF * 2;
+      [0.95, 2.25].forEach((ry) => {
+        const northRail = new THREE.Mesh(new THREE.BoxGeometry(spanLen, 0.24, 0.24), railMat);
+        northRail.position.set(0, ry, -PARK_HALF);
+        const southRail = northRail.clone();
+        southRail.position.z = PARK_HALF;
+        const westRail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, spanLen), railMat);
+        westRail.position.set(-PARK_HALF, ry, 0);
+        const eastRail = westRail.clone();
+        eastRail.position.x = PARK_HALF;
+        worldGroup.add(northRail, southRail, westRail, eastRail);
+      });
+
+      // Decorative park trees
+      const treeSpots = [
+        [-40, -18], [-40, 18], [40, -18], [40, 18],
+        [-18, -40], [18, -40], [-18, 40], [18, 40],
+        [-12, -14], [12, 14],
+      ];
+      treeSpots.forEach(([x, z], idx) => {
+        const t = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.65, 3.4, 8),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
+        );
+        trunk.position.y = 1.7;
+        trunk.castShadow = true;
+
+        const crown = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(2.8 + (idx % 2) * 0.5, 0),
+          new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? 0x15803d : 0x166534, roughness: 0.85 })
+        );
+        crown.position.y = 4.9;
+        crown.castShadow = true;
+
+        t.add(trunk, crown);
+        t.position.set(x, 0, z);
+        worldGroup.add(t);
+      });
+
+      // Park benches for silhouette detail
+      const benchSpots = [
+        [-14, -28, 0], [14, -28, 0], [-14, 28, Math.PI], [14, 28, Math.PI],
+      ];
+      benchSpots.forEach(([bx, bz, rot]) => {
+        const bg = new THREE.Group();
+        const wood = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 });
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 1.0), wood);
+        seat.position.y = 0.85;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.75, 0.18), wood);
+        back.position.set(0, 1.32, -0.42);
+        bg.add(seat, back);
+        bg.position.set(bx, 0, bz);
+        bg.rotation.y = rot;
+        worldGroup.add(bg);
+      });
+
+      // Doghouses (safe zones)
+      const houseSpots = [
+        [-28, -28], [28, -28], [-28, 28], [28, 28],
+      ];
+      const doghouses = houseSpots.map(([x, z]) => {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 3.2, 4.2),
+          new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.75 })
+        );
+        base.position.y = 1.6;
+        base.castShadow = true;
+        g.add(base);
+
+        // Dark doorway arch so doghouses read clearly from the front
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 1.85, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.95 })
+        );
+        door.position.set(0, 0.92, 2.05);
+        g.add(door);
+
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(3.5, 2.4, 4),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.65 })
+        );
+        roof.position.y = 4.3;
+        roof.rotation.y = Math.PI / 4;
+        roof.castShadow = true;
+        g.add(roof);
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(6.8, 7.3, 36),
+          new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.08;
+        g.add(ring);
+
+        const beacon = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.9, 6.2, 12, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+        );
+        beacon.position.y = 3.1;
+        g.add(beacon);
+
+        worldGroup.add(g);
+        return { x, z, radius: 7.2, ring, beacon, cooldown: 0 };
+      });
+
+      // Treats & Tennis Balls
+      const treats = [];
+      for (let i = 0; i < 16; i++) {
+        const ang = (Math.PI * 2 * i) / 16;
+        const dist = 14 + (i % 3) * 11;
+        const x = Math.cos(ang) * dist;
+        const z = Math.sin(ang) * dist;
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 0.25, 12),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x92400e, emissiveIntensity: 0.25 })
+        );
+        mesh.position.set(x, 0.9, z);
+        worldGroup.add(mesh);
+        treats.push({ x, z, mesh, active: true, respawn: 0 });
+      }
+
+      const tennisBalls = [[-18, 0], [18, 0], [0, -18], [0, 18]].map(([x, z], idx) => {
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 14, 12),
+          new THREE.MeshStandardMaterial({ color: 0xa3e635, emissive: 0x4d7c0f, emissiveIntensity: 0.35 })
+        );
+        mesh.position.set(x, 1.05, z);
+        mesh.castShadow = true;
+        worldGroup.add(mesh);
+        return { x, z, mesh, active: true, respawn: 0, phase: idx * 1.4 };
+      });
+
+      // IT Ring & Beacon + Compass Arrow
+      const itRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.7, 2.25, 32),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      itRing.rotation.x = -Math.PI / 2;
+      scene.add(itRing);
+
+      const itBeacon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.75, 7.5, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+      );
+      itBeacon.position.y = 3.75;
+      scene.add(itBeacon);
+
+      const compassArrow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.42, 1.05, 10),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.92 })
+      );
+      compassArrow.rotation.x = Math.PI / 2;
+      scene.add(compassArrow);
+
+      // Dog 3D Rig builder
+      function createDogRig(colorHex, accentHex) {
+        const root = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55, metalness: 0.04 });
+        const accMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.52, metalness: 0.04 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 });
+        const tongueMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.45 });
+        const collarMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4, metalness: 0.2 });
+        const tagMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.85 });
+
+        const shadow = new THREE.Mesh(
+          new THREE.CircleGeometry(1.45, 28),
+          new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })
+        );
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.05;
+        root.add(shadow);
+
+        // Sculpted torso: chest, ribcage, and hindquarters blended together
+        const ribcage = new THREE.Mesh(new THREE.SphereGeometry(0.68, 20, 16), bodyMat);
+        ribcage.position.set(0, 1.24, 0.28);
+        ribcage.scale.set(0.96, 0.94, 1.28);
+        ribcage.castShadow = true;
+        root.add(ribcage);
+
+        const hindquarters = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), bodyMat);
+        hindquarters.position.set(0, 1.26, -0.58);
+        hindquarters.scale.set(0.94, 0.98, 1.05);
+        hindquarters.castShadow = true;
+        root.add(hindquarters);
+
+        const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), accMat);
+        chestBib.position.set(0, 1.16, 0.86);
+        chestBib.scale.set(0.86, 1.02, 0.65);
+        chestBib.castShadow = true;
+        root.add(chestBib);
+
+        // Angled neck + collar + tag
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 0.68, 14), bodyMat);
+        neck.position.set(0, 1.72, 0.88);
+        neck.rotation.x = 0.42;
+        neck.castShadow = true;
+        root.add(neck);
+
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.095, 12, 24), collarMat);
+        collar.rotation.x = Math.PI / 2.25;
+        collar.position.set(0, 1.66, 0.92);
+        root.add(collar);
+
+        const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 14), tagMat);
+        tag.rotation.x = Math.PI / 2;
+        tag.position.set(0, 1.44, 1.36);
+        root.add(tag);
+
+        // Head group: sculpted skull, cheeks, tapered muzzle, glossy nose, eyes, happy tongue, ears
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 2.16, 1.16);
+        root.add(headGroup);
+
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 18), bodyMat);
+        skull.scale.set(1.06, 1.0, 1.04);
+        skull.castShadow = true;
+        headGroup.add(skull);
+
+        // Fluffy chest/neck ruff so the head blends naturally into the body
+        const ruff = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.22, 12, 20), accMat);
+        ruff.rotation.x = Math.PI / 2.2;
+        ruff.position.set(0, -0.44, -0.16);
+        ruff.castShadow = true;
+        headGroup.add(ruff);
+
+        [-0.32, 0.32].forEach((cx) => {
+          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12), accMat);
+          cheek.position.set(cx, -0.16, 0.48);
+          cheek.scale.set(1.08, 0.9, 1.06);
+          cheek.castShadow = true;
+          headGroup.add(cheek);
+        });
+
+        const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.39, 0.78, 16), accMat);
+        muzzle.rotation.x = Math.PI / 2;
+        muzzle.position.set(0, -0.14, 0.78);
+        muzzle.castShadow = true;
+        headGroup.add(muzzle);
+
+        const lipBand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.11, 0.32), darkMat);
+        lipBand.position.set(0, -0.26, 0.98);
+        headGroup.add(lipBand);
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), darkMat);
+        nose.position.set(0, -0.02, 1.15);
+        nose.scale.set(1.18, 0.9, 0.92);
+        headGroup.add(nose);
+
+        const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.28), tongueMat);
+        tongue.position.set(0.06, -0.34, 0.95);
+        tongue.rotation.x = 0.25;
+        headGroup.add(tongue);
+
+        [-0.25, 0.25].forEach((ex) => {
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.16), bodyMat);
+          brow.position.set(ex, 0.24, 0.56);
+          brow.rotation.z = ex > 0 ? -0.14 : 0.14;
+          headGroup.add(brow);
+
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), darkMat);
+          eye.position.set(ex, 0.13, 0.55);
+          headGroup.add(eye);
+
+          const glint = new THREE.Mesh(
+            new THREE.SphereGeometry(0.036, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          glint.position.set(ex + (ex > 0 ? 0.035 : -0.035), 0.16, 0.64);
+          headGroup.add(glint);
+        });
+
+        // Sculpted ears with outer body coat and inner accent flap
+        const leftEarPivot = new THREE.Group();
+        leftEarPivot.position.set(-0.56, 0.22, 0.06);
+        const leftEar = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.78, 14), bodyMat);
+        leftEar.position.set(-0.08, -0.24, 0.02);
+        leftEar.rotation.z = 2.78;
+        leftEar.rotation.x = 0.28;
+        leftEar.castShadow = true;
+        const leftInner = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.54, 10), accMat);
+        leftInner.position.set(0, -0.05, 0.09);
+        leftEar.add(leftInner);
+        leftEarPivot.add(leftEar);
+
+        const rightEarPivot = new THREE.Group();
+        rightEarPivot.position.set(0.56, 0.22, 0.06);
+        const rightEar = leftEar.clone();
+        rightEar.position.set(0.08, -0.24, 0.02);
+        rightEar.rotation.z = -2.78;
+        rightEarPivot.add(rightEar);
+        headGroup.add(leftEarPivot, rightEarPivot);
+
+        // Soft highlight halo under the dog so silhouettes pop from overhead/chase angles
+        const halo = new THREE.Mesh(
+          new THREE.RingGeometry(1.18, 1.38, 28),
+          new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.35, depthWrite: false })
+        );
+        halo.rotation.x = -Math.PI / 2;
+        halo.position.y = 0.07;
+        root.add(halo);
+
+        // Boost/dash glow ring that lights up during dashes or treat boosts
+        const auraRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.48, 1.72, 32),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+        );
+        auraRing.rotation.x = -Math.PI / 2;
+        auraRing.position.y = 0.1;
+        root.add(auraRing);
+
+        // Four articulated legs (front-left, front-right, back-left, back-right)
+        const legs = [];
+        [
+          [-0.44, 1.0, 0.72],
+          [0.44, 1.0, 0.72],
+          [-0.44, 1.0, -0.68],
+          [0.44, 1.0, -0.68],
+        ].forEach(([lx, ly, lz]) => {
+          const legPivot = new THREE.Group();
+          legPivot.position.set(lx, ly, lz);
+
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.66, 12), bodyMat);
+          leg.position.y = -0.34;
+          leg.castShadow = true;
+          legPivot.add(leg);
+
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), accMat);
+          paw.position.set(0, -0.72, 0.08);
+          paw.scale.set(1.05, 0.7, 1.35);
+          paw.castShadow = true;
+          legPivot.add(paw);
+
+          root.add(legPivot);
+          legs.push(legPivot);
+        });
+
+        // Segmented curved tail
+        const tailPivot = new THREE.Group();
+        tailPivot.position.set(0, 1.54, -1.08);
+
+        const tailBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.52, 10), bodyMat);
+        tailBase.position.set(0, 0.22, -0.18);
+        tailBase.rotation.x = -0.68;
+        tailBase.castShadow = true;
+        tailPivot.add(tailBase);
+
+        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), accMat);
+        tailTip.position.set(0, 0.48, -0.44);
+        tailTip.scale.set(0.95, 1.25, 0.95);
+        tailTip.castShadow = true;
+        tailPivot.add(tailTip);
+
+        root.add(tailPivot);
+
+        scene.add(root);
+        return {
+          root,
+          legs,
+          tail: tailPivot,
+          head: headGroup,
+          ears: [leftEarPivot, rightEarPivot],
+          halo,
+          auraRing,
+          tongue,
+          bodyMat,
+          accMat,
+        };
+      }
+
+      const particles = [];
+      const shockwaves = [];
+      function spawnParticles(x, y, z, colorHex, count = 10) {
+        const geo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          fxGroup.add(m);
+          const a = Math.random() * Math.PI * 2;
+          const sp = 4 + Math.random() * 9;
+          particles.push({
+            mesh: m,
+            vx: Math.cos(a) * sp,
+            vy: 4 + Math.random() * 6,
+            vz: Math.sin(a) * sp,
+            life: 0.55 + Math.random() * 0.25,
+          });
+        }
+      }
+
+      // Game State
+      const keys = Object.create(null);
+      let state = {
+        mapKey: 'park',
+        timeLeft: 90,
+        roundCoins: 0,
+        speedTimer: 0,
+        streak: 0,
+        tagCooldown: 0,
+        barkCooldown: 0,
+        ended: false,
+        twoPlayer: false,
+        cameraMode: 'chase',
+        camYaw: 0,
+        camPitch: 0.52,
+        camDist: 14,
+        dogs: [],
+      };
+
+      function resetRound() {
+        state.dogs.forEach((d) => scene.remove(d.rig.root));
+        const breed = getBreed(save.equipped);
+        applyMapTheme(state.mapKey);
+        state.timeLeft = 90;
+        state.roundCoins = 0;
+        state.speedTimer = 0;
+        state.barkCooldown = 0;
+        state.ended = false;
+        state.twoPlayer = Boolean(document.getElementById('twoPlayerToggle')?.checked);
+        doghouses.forEach((h) => (h.cooldown = 0));
+
+        const specs = [
+          { name: 'You', x: 0, z: 10, speed: breed.speed, color: breed.color, accent: breed.accent, isPlayer: true, isP2: false, isIt: false },
+          { name: 'Rex', x: 0, z: -18, speed: 13.6, color: 0xef4444, accent: 0xfecaca, isPlayer: false, isP2: false, isIt: true },
+          { name: 'Milo', x: -16, z: 0, speed: 13.1, color: 0x38bdf8, accent: 0xe0f2fe, isPlayer: false, isP2: false, isIt: false },
+          { name: 'Luna', x: 16, z: 0, speed: 12.8, color: 0xc084fc, accent: 0xf3e8ff, isPlayer: false, isP2: false, isIt: false },
+        ];
+        if (state.twoPlayer) {
+          specs[1] = { name: 'P2', x: 6, z: 10, speed: 15.2, color: 0x22d3ee, accent: 0xcffafe, isPlayer: true, isP2: true, isIt: false };
+          specs[2].isIt = true;
+        }
+        const botCount = Math.max(1, Math.min(3, Number(document.getElementById('botCountInput')?.value || 3)));
+        const activeSpecs = state.twoPlayer ? specs.slice(0, 2 + Math.min(2, botCount)) : specs.slice(0, 1 + botCount);
+
+        dogTagsLayer.innerHTML = '';
+        state.dogs = activeSpecs.map((s) => {
+          const badge = document.createElement('div');
+          badge.className = 'absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide border shadow backdrop-blur-sm transition-colors';
+          badge.textContent = s.name;
+          dogTagsLayer.appendChild(badge);
+          return {
+            ...s,
+            yaw: 0,
+            dashTimer: 0,
+            dashCd: 0,
+            slowTimer: 0,
+            badge,
+            rig: createDogRig(s.color, s.accent),
+          };
+        });
+
+        document.getElementById('endModal').classList.add('hidden');
+        syncHUD();
+      }
+
+      function syncHUD() {
+        const p = state.dogs[0];
+        const statusEl = document.getElementById('statusLabel');
+        if (p && p.isIt) {
+          statusEl.textContent = 'YOU ARE IT!';
+          statusEl.className = 'text-rose-400';
+        } else {
+          statusEl.textContent = 'SAFE RUNNER';
+          statusEl.className = 'text-emerald-400';
+        }
+        const secs = Math.max(0, Math.ceil(state.timeLeft));
+        const m = Math.floor(secs / 60);
+        const s = String(secs % 60).padStart(2, '0');
+        document.getElementById('timeLabel').textContent = `${m}:${s}`;
+        document.getElementById('coinsLabel').textContent = save.coins;
+        document.getElementById('streakLabel').textContent = state.streak;
+        document.getElementById('soundBtn').textContent = save.sound ? '🔊 Sound' : '🔇 Muted';
+        const lobbyBreedEl = document.getElementById('lobbyBreedName');
+        const breed = getBreed(save.equipped);
+        const coatHex = `#${breed.color.toString(16).padStart(6, '0')}`;
+        const accHex = `#${breed.accent.toString(16).padStart(6, '0')}`;
+        const hudSwatch = document.getElementById('hudBreedSwatch');
+        if (hudSwatch) hudSwatch.style.background = coatHex;
+        const lobbySwatch = document.getElementById('lobbyBreedSwatch');
+        if (lobbySwatch) lobbySwatch.style.background = `linear-gradient(135deg,${coatHex} 55%,${accHex} 55%)`;
+        if (lobbyBreedEl) lobbyBreedEl.textContent = breed.name;
+
+        const dashBar = document.getElementById('dashBar');
+        const barkBar = document.getElementById('barkBar');
+        if (p && dashBar) {
+          const dashPct = Math.max(0, Math.min(100, (1 - p.dashCd / 1.6) * 100));
+          dashBar.style.width = `${dashPct}%`;
+        }
+        if (barkBar) {
+          const barkPct = Math.max(0, Math.min(100, (1 - state.barkCooldown / 1.1) * 100));
+          barkBar.style.width = `${barkPct}%`;
+        }
+      }
+
+      function syncLobbySelectors() {
+        const mapSelect = document.getElementById('mapSelect');
+        if (mapSelect) mapSelect.value = state.mapKey;
+        document.querySelectorAll('.map-card').forEach((card) => {
+          const active = card.dataset.map === state.mapKey;
+          card.classList.toggle('border-emerald-400/60', active);
+          card.classList.toggle('ring-2', active);
+          card.classList.toggle('ring-emerald-400/30', active);
+          card.classList.toggle('border-white/10', !active);
+        });
+
+        const botInput = document.getElementById('botCountInput');
+        const botCount = Math.max(1, Math.min(3, Number(botInput?.value || 3)));
+        if (botInput) botInput.value = String(botCount);
+        document.querySelectorAll('.bot-pill').forEach((pill) => {
+          const active = Number(pill.dataset.bots) === botCount;
+          pill.classList.toggle('bg-emerald-500/25', active);
+          pill.classList.toggle('border-emerald-400/60', active);
+          pill.classList.toggle('text-emerald-200', active);
+          pill.classList.toggle('bg-slate-900/80', !active);
+          pill.classList.toggle('border-white/10', !active);
+          pill.classList.toggle('text-slate-300', !active);
+        });
+      }
+
+      // Orbit drag & zoom
+      let dragging = false, lastX = 0, lastY = 0;
+      renderer.domElement.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        state.camYaw -= dx * 0.0065;
+        state.camPitch = Math.max(0.22, Math.min(1.25, state.camPitch + dy * 0.0055));
+      });
+      renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.camDist = Math.max(7, Math.min(28, state.camDist + e.deltaY * 0.01));
+      }, { passive: false });
+
+      // Keyboard
+      function triggerDash(dog, colorHex, freq) {
+        if (!dog || state.ended || dog.dashCd > 0) return;
+        dog.dashTimer = 0.24;
+        dog.dashCd = 1.6;
+        beep(freq, 0.08, 'sine', 0.07);
+        spawnParticles(dog.x, 1.0, dog.z, colorHex, 10);
+      }
+
+      function triggerBark(dog) {
+        if (!dog || state.ended || state.barkCooldown > 0) return;
+        state.barkCooldown = 1.1;
+        beep(350, 0.14, 'sawtooth', 0.06);
+        const wave = new THREE.Mesh(
+          new THREE.RingGeometry(0.65, 1.05, 28),
+          new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        wave.rotation.x = -Math.PI / 2;
+        wave.position.set(dog.x, 0.35, dog.z);
+        fxGroup.add(wave);
+        shockwaves.push({ mesh: wave, life: 0.55, maxLife: 0.55 });
+        state.dogs.forEach((other) => {
+          if (other !== dog && Math.hypot(other.x - dog.x, other.z - dog.z) < 8.5) {
+            other.slowTimer = Math.max(other.slowTimer, 1.8);
+          }
+        });
+        showToast('Woof! Nearby dogs slowed!', 950);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+
+        const p = state.dogs[0];
+        if (!p || state.ended) return;
+
+        if (k === 'shift' || k === ' ') triggerDash(p, 0xfef08a, 740);
+        if (k === 'e') triggerBark(p);
+
+        const p2 = state.dogs.find((d) => d.isP2);
+        if (p2 && (k === 'shift' || k === 'enter')) triggerDash(p2, 0x67e8f9, 820);
+      });
+      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+      document.getElementById('hudDashBtn').addEventListener('click', () => triggerDash(state.dogs[0], 0xfef08a, 740));
+      document.getElementById('hudBarkBtn').addEventListener('click', () => triggerBark(state.dogs[0]));
+      document.getElementById('camBtn').addEventListener('click', () => {
+        state.cameraMode = state.cameraMode === 'chase' ? 'overhead' : 'chase';
+        document.getElementById('camBtn').textContent = state.cameraMode === 'chase' ? '📷 Chase' : '🛰️ High';
+      });
+      document.getElementById('resetCamBtn').addEventListener('click', () => {
+        state.camYaw = 0;
+        state.camPitch = 0.52;
+        state.camDist = 14;
+        state.cameraMode = 'chase';
+        document.getElementById('camBtn').textContent = '📷 Chase';
+        showToast('Camera reset', 900);
+      });
+      document.getElementById('soundBtn').addEventListener('click', () => {
+        save.sound = !save.sound;
+        persist();
+        syncHUD();
+      });
+      document.getElementById('shopBtn').addEventListener('click', () => {
+        renderShop();
+        document.getElementById('shopModal').classList.remove('hidden');
+      });
+      document.getElementById('closeShopBtn').addEventListener('click', () => {
+        document.getElementById('shopModal').classList.add('hidden');
+      });
+      document.getElementById('setupBtn').addEventListener('click', () => {
+        syncLobbySelectors();
+        syncHUD();
+        document.getElementById('setupModal').classList.remove('hidden');
+      });
+      document.querySelectorAll('.map-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          state.mapKey = card.dataset.map;
+          syncLobbySelectors();
+          applyMapTheme(state.mapKey);
+        });
+      });
+      document.querySelectorAll('.bot-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const botInput = document.getElementById('botCountInput');
+          if (botInput) botInput.value = pill.dataset.bots;
+          syncLobbySelectors();
+          resetRound();
+          showToast(`Rival bots: ${pill.dataset.bots}`, 1000);
+        });
+      });
+      document.getElementById('lobbyShopBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        renderShop();
+        const setupModal = document.getElementById('setupModal');
+        const shopModal = document.getElementById('shopModal');
+        if (setupModal) setupModal.classList.add('hidden');
+        if (shopModal) shopModal.classList.remove('hidden');
+      });
+      document.getElementById('closeShopBtn').addEventListener('click', () => {
+        document.getElementById('shopModal').classList.add('hidden');
+        document.getElementById('setupModal').classList.remove('hidden');
+      });
+      document.getElementById('closeSetupBtn').addEventListener('click', () => {
+        document.getElementById('setupModal').classList.add('hidden');
+      });
+      document.getElementById('startRoundBtn').addEventListener('click', () => {
+        state.mapKey = document.getElementById('mapSelect').value;
+        document.getElementById('setupModal').classList.add('hidden');
+        resetRound();
+      });
+      document.getElementById('quickPlayBtn').addEventListener('click', () => {
+        document.getElementById('setupModal').classList.add('hidden');
+        document.getElementById('shopModal').classList.add('hidden');
+        resetRound();
+      });
+      document.getElementById('restartBtn').addEventListener('click', resetRound);
+      document.getElementById('playAgainBtn').addEventListener('click', resetRound);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const radarCanvas = document.getElementById('radarCanvas');
+      const radarCtx = radarCanvas.getContext('2d');
+      function drawRadar() {
+        const size = radarCanvas.width;
+        const half = size / 2;
+        const scale = (half - 8) / PARK_HALF;
+        radarCtx.clearRect(0, 0, size, size);
+
+        doghouses.forEach((h) => {
+          radarCtx.beginPath();
+          radarCtx.arc(half + h.x * scale, half + h.z * scale, Math.max(3, h.radius * scale), 0, Math.PI * 2);
+          radarCtx.fillStyle = h.cooldown > 0 ? 'rgba(245,158,11,0.35)' : 'rgba(34,197,94,0.45)';
+          radarCtx.fill();
+        });
+        treats.forEach((t) => {
+          if (!t.active) return;
+          radarCtx.fillStyle = '#fbbf24';
+          radarCtx.fillRect(half + t.x * scale - 2, half + t.z * scale - 2, 4, 4);
+        });
+        state.dogs.forEach((d) => {
+          radarCtx.beginPath();
+          radarCtx.arc(half + d.x * scale, half + d.z * scale, d.isPlayer ? 5 : 3.6, 0, Math.PI * 2);
+          radarCtx.fillStyle = d.isIt ? '#ef4444' : (d.isPlayer ? '#38bdf8' : '#f8fafc');
+          radarCtx.fill();
+          radarCtx.lineWidth = 1.5;
+          radarCtx.strokeStyle = '#0f172a';
+          radarCtx.stroke();
+        });
+      }
+
+      let last = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        if (!state.ended) {
+          state.timeLeft -= dt;
+          state.tagCooldown = Math.max(0, state.tagCooldown - dt);
+          state.barkCooldown = Math.max(0, state.barkCooldown - dt);
+
+          if (state.timeLeft <= 0) {
+            state.timeLeft = 0;
+            state.ended = true;
+            const player = state.dogs[0];
+            const won = player && !player.isIt;
+            const bonus = won ? 35 : 10;
+            save.coins += bonus;
+            state.roundCoins += bonus;
+            if (!won) state.streak = 0;
+            persist();
+            syncHUD();
+            document.getElementById('endSummary').textContent =
+              `${won ? 'You survived! (WINNER)' : 'You were IT at the buzzer.'} • Earned ${state.roundCoins} coins • Best streak: ${state.streak}`;
+            document.getElementById('endModal').classList.remove('hidden');
+          }
+        }
+
+        if (lagoonWater && lagoonWater.visible) {
+          const s = 1 + Math.sin(now * 0.0025) * 0.035;
+          lagoonWater.scale.set(s, s, 1);
+          lagoonWater.material.opacity = 0.76 + Math.sin(now * 0.004) * 0.08;
+        }
+        clouds.forEach((c) => {
+          c.group.position.x += c.speed * dt;
+          if (c.group.position.x > 110) c.group.position.x = -110;
+        });
+
+        // Update doghouse safe-zone cooldowns & visual rings
+        doghouses.forEach((h) => {
+          if (h.cooldown > 0) h.cooldown = Math.max(0, h.cooldown - dt);
+          const locked = h.cooldown > 0;
+          h.ring.material.color.setHex(locked ? 0xf59e0b : 0x22c55e);
+          h.beacon.material.color.setHex(locked ? 0xfbbf24 : 0x4ade80);
+        });
+
+        const player = state.dogs[0];
+        if (player && !state.ended) {
+          let fwd = 0, right = 0;
+          if (keys['w'] || keys['arrowup']) fwd += 1;
+          if (keys['s'] || keys['arrowdown']) fwd -= 1;
+          if (keys['d'] || keys['arrowright']) right += 1;
+          if (keys['a'] || keys['arrowleft']) right -= 1;
+
+          player.dashTimer = Math.max(0, player.dashTimer - dt);
+          player.dashCd = Math.max(0, player.dashCd - dt);
+          player.slowTimer = Math.max(0, player.slowTimer - dt);
+          state.speedTimer = Math.max(0, state.speedTimer - dt);
+
+          if (fwd || right) {
+            const forwardVec = new THREE.Vector3(-Math.sin(state.camYaw), 0, -Math.cos(state.camYaw));
+            const rightVec = new THREE.Vector3(Math.cos(state.camYaw), 0, -Math.sin(state.camYaw));
+            const move = new THREE.Vector3()
+              .addScaledVector(forwardVec, fwd)
+              .addScaledVector(rightVec, right)
+              .normalize();
+            const spd = player.speed
+              * (state.speedTimer > 0 ? 1.3 : 1)
+              * (player.dashTimer > 0 ? 1.9 : 1)
+              * (player.slowTimer > 0 ? 0.65 : 1)
+              * (player.isIt ? 1.08 : 1);
+            player.x += move.x * spd * dt;
+            player.z += move.z * spd * dt;
+            player.yaw = Math.atan2(move.x, move.z);
+          }
+        }
+
+        const p2 = state.dogs.find((d) => d.isP2);
+        if (p2 && !state.ended) {
+          let f2 = 0, r2 = 0;
+          if (keys['i']) f2 += 1;
+          if (keys['k']) f2 -= 1;
+          if (keys['l']) r2 += 1;
+          if (keys['j']) r2 -= 1;
+          p2.dashTimer = Math.max(0, p2.dashTimer - dt);
+          p2.dashCd = Math.max(0, p2.dashCd - dt);
+          p2.slowTimer = Math.max(0, p2.slowTimer - dt);
+          if (f2 || r2) {
+            const len = Math.hypot(f2, r2) || 1;
+            const spd = p2.speed * (p2.dashTimer > 0 ? 1.9 : 1) * (p2.slowTimer > 0 ? 0.65 : 1) * (p2.isIt ? 1.08 : 1);
+            p2.x += (r2 / len) * spd * dt;
+            p2.z -= (f2 / len) * spd * dt;
+            p2.yaw = Math.atan2(r2 / len, -f2 / len);
+          }
+        }
+
+        const itDog = state.dogs.find((d) => d.isIt) || player;
+        for (let i = 1; i < state.dogs.length; i++) {
+          const d = state.dogs[i];
+          if (d.isPlayer || state.ended) continue;
+          d.slowTimer = Math.max(0, d.slowTimer - dt);
+          let tx = 0, tz = 0;
+          if (d.isIt) {
+            let best = null, bestDist = Infinity;
+            state.dogs.forEach((o) => {
+              if (o === d) return;
+              const dist = Math.hypot(o.x - d.x, o.z - d.z);
+              if (dist < bestDist) { bestDist = dist; best = o; }
+            });
+            if (best) { tx = best.x - d.x; tz = best.z - d.z; }
+          } else {
+            tx = d.x - itDog.x;
+            tz = d.z - itDog.z;
+          }
+          const len = Math.hypot(tx, tz) || 1;
+          const spd = d.speed * (d.slowTimer > 0 ? 0.65 : 1);
+          d.x += (tx / len) * spd * dt;
+          d.z += (tz / len) * spd * dt;
+          d.yaw = Math.atan2(tx, tz);
+        }
+
+        const tNow = now * 0.009;
+        const projVec = new THREE.Vector3();
+        state.dogs.forEach((d) => {
+          d.x = Math.max(-PARK_HALF + 1.5, Math.min(PARK_HALF - 1.5, d.x));
+          d.z = Math.max(-PARK_HALF + 1.5, Math.min(PARK_HALF - 1.5, d.z));
+          const isBoosting = d.dashTimer > 0 || (d.isPlayer && state.speedTimer > 0);
+          const hop = isBoosting ? Math.abs(Math.sin(tNow * 1.9)) * 0.38 : Math.abs(Math.sin(tNow * 1.1)) * 0.12;
+          d.rig.root.position.set(d.x, hop, d.z);
+          d.rig.root.rotation.y = d.yaw;
+          const swing = Math.sin(tNow + d.x * 0.3) * (isBoosting ? 0.72 : 0.45);
+          d.rig.legs[0].rotation.x = swing;
+          d.rig.legs[1].rotation.x = -swing;
+          d.rig.legs[2].rotation.x = -swing;
+          d.rig.legs[3].rotation.x = swing;
+          d.rig.tail.rotation.y = Math.sin(tNow * (d.isIt ? 3.8 : 2.4)) * 0.65;
+          d.rig.head.position.y = 2.16 + Math.abs(Math.sin(tNow * 1.4)) * 0.08;
+          d.rig.head.rotation.z = Math.sin(tNow * 0.9 + d.x) * 0.08;
+          if (d.rig.ears) {
+            d.rig.ears[0].rotation.z = Math.sin(tNow * 1.8) * 0.22;
+            d.rig.ears[1].rotation.z = -Math.sin(tNow * 1.8 + 0.6) * 0.22;
+          }
+          if (d.rig.tongue) {
+            d.rig.tongue.position.z = 0.95 + Math.max(0, Math.sin(tNow * 2.5)) * 0.14;
+          }
+          if (d.rig.auraRing) {
+            d.rig.auraRing.material.opacity = isBoosting ? 0.75 : 0;
+            const s = 1 + Math.sin(now * 0.015) * 0.1;
+            d.rig.auraRing.scale.set(s, s, 1);
+          }
+
+          if (d.badge) {
+            projVec.set(d.x, 3.65, d.z).project(camera);
+            const visible = projVec.z < 1;
+            d.badge.style.display = visible ? 'block' : 'none';
+            if (visible) {
+              const sx = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+              const sy = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+              d.badge.style.left = `${sx}px`;
+              d.badge.style.top = `${sy}px`;
+              d.badge.textContent = d.isIt ? `🔥 ${d.name} (IT)` : d.name;
+              d.badge.className = d.isIt
+                ? 'absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide border shadow bg-rose-600/90 border-rose-200 text-white'
+                : d.isPlayer
+                  ? 'absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide border shadow bg-sky-900/85 border-sky-300/60 text-sky-100'
+                  : 'absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide border shadow bg-slate-900/80 border-white/20 text-slate-100';
+            }
+          }
+        });
+
+        // Collect golden treats for speed boosts and coins
+        treats.forEach((tr) => {
+          if (!tr.active) {
+            tr.respawn -= dt;
+            if (tr.respawn <= 0) { tr.active = true; tr.mesh.visible = true; }
+            return;
+          }
+          tr.mesh.rotation.y += dt * 2.2;
+          tr.mesh.position.y = 0.9 + Math.sin(now * 0.004 + tr.x) * 0.2;
+          if (player && Math.hypot(player.x - tr.x, player.z - tr.z) < 2.1) {
+            tr.active = false;
+            tr.mesh.visible = false;
+            tr.respawn = 10;
+            state.speedTimer = Math.max(state.speedTimer, 4.0);
+            save.coins += 5;
+            state.roundCoins += 5;
+            persist();
+            beep(880, 0.09, 'triangle', 0.08);
+            spawnParticles(tr.x, 1.0, tr.z, 0xfbbf24, 10);
+            showToast('🦴 Treat Boost +5 Coins', 1000);
+          }
+        });
+
+        // Tag transfer between IT dog and other dogs (respecting doghouse safe zones)
+        const currentIt = state.dogs.find((d) => d.isIt) || itDog || null;
+        if (!state.ended && currentIt && state.tagCooldown <= 0) {
+          const hit = state.dogs.find((other) => {
+            if (other === currentIt) return false;
+            const inSafeHouse = doghouses.some((h) => h.cooldown <= 0 && Math.hypot(other.x - h.x, other.z - h.z) < h.radius);
+            if (inSafeHouse) return false;
+            return Math.hypot(other.x - currentIt.x, other.z - currentIt.z) < 2.65;
+          });
+          if (hit) {
+            state.dogs.forEach((d) => { d.isIt = false; });
+            hit.isIt = true;
+            state.tagCooldown = 1.4;
+
+            // Put nearest doghouse on cooldown so runners can't camp forever
+            const nearHouse = doghouses.find((h) => Math.hypot(hit.x - h.x, hit.z - h.z) < h.radius + 4);
+            if (nearHouse) nearHouse.cooldown = 8.0;
+
+            if (currentIt.isPlayer && !hit.isPlayer) {
+              state.streak += 1;
+              save.coins += 12;
+              state.roundCoins += 12;
+              persist();
+              showToast(`🏷️ Tagged ${hit.name}! +12 Coins`, 1300);
+            } else if (hit.isPlayer) {
+              state.streak = 0;
+              showToast(`🔥 ${currentIt.name} tagged you!`, 1400);
+            } else {
+              showToast(`🏷️ ${currentIt.name} tagged ${hit.name}!`, 1100);
+            }
+
+            beep(620, 0.12, 'square', 0.06);
+            spawnParticles(hit.x, 1.3, hit.z, 0xf43f5e, 16);
+          }
+        }
+
+        const activeIt = state.dogs.find((d) => d.isIt) || currentIt;
+
+        // IT visuals & compass
+        if (activeIt) {
+          const pulse = 1 + Math.sin(now * 0.01) * 0.12;
+          itRing.position.set(activeIt.x, 0.14, activeIt.z);
+          itRing.scale.set(pulse, pulse, 1);
+          itRing.visible = true;
+          itBeacon.position.set(activeIt.x, 3.75, activeIt.z);
+          itBeacon.rotation.y += dt * 1.8;
+          itBeacon.visible = true;
+        } else {
+          itRing.visible = false;
+          itBeacon.visible = false;
+        }
+
+        if (player && activeIt && !state.ended) {
+          const target = player.isIt
+            ? state.dogs.filter((d) => d !== player).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0]
+            : activeIt;
+          if (target && target !== player) {
+            const ang = Math.atan2(target.x - player.x, target.z - player.z);
+            compassArrow.visible = true;
+            compassArrow.position.set(player.x + Math.sin(ang) * 2.2, 3.2, player.z + Math.cos(ang) * 2.2);
+            compassArrow.rotation.set(Math.PI / 2, 0, -ang);
+            compassArrow.material.color.setHex(player.isIt ? 0x38bdf8 : 0xf43f5e);
+          } else {
+            compassArrow.visible = false;
+          }
+        } else {
+          compassArrow.visible = false;
+        }
+
+        // Particles & shockwaves
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { fxGroup.remove(p.mesh); particles.splice(i, 1); continue; }
+          p.vy -= 14 * dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y = Math.max(0.1, p.mesh.position.y + p.vy * dt);
+          p.mesh.position.z += p.vz * dt;
+        }
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.life -= dt;
+          if (s.life <= 0) { fxGroup.remove(s.mesh); shockwaves.splice(i, 1); continue; }
+          const t = 1 - s.life / s.maxLife;
+          const sc = 1 + t * 6.5;
+          s.mesh.scale.set(sc, sc, 1);
+          s.mesh.material.opacity = (1 - t) * 0.8;
+        }
+
+        // Camera
+        if (player) {
+          if (state.cameraMode === 'overhead') {
+            camera.position.set(player.x, 34, player.z + 12);
+            camera.lookAt(player.x, 0, player.z);
+          } else {
+            const dist = state.camDist;
+            const cx = player.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * dist;
+            const cy = Math.max(3, Math.sin(state.camPitch) * dist);
+            const cz = player.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * dist;
+            camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
+            camera.lookAt(player.x, 1.5, player.z);
+          }
+        }
+
+        syncHUD();
+        drawRadar();
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      resetRound();
+      syncLobbySelectors();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
