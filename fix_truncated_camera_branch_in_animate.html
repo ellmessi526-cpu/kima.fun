@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wakebreaker — Arctic Fjord Sprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #061826;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hud-pill {
+      background: rgba(6, 24, 38, 0.72);
+      border: 1px solid rgba(186, 230, 253, 0.2);
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+    }
+
+    .race-btn {
+      border-radius: 12px;
+      font-weight: 700;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 rgba(2, 12, 20, 0.65);
+    }
+
+    .race-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(2, 12, 20, 0.65);
+    }
+
+    .livery-chip.active {
+      outline: 2px solid #fbbf24;
+      background: rgba(14, 165, 233, 0.25);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 24px 4px rgba(56, 189, 248, 0.35); }
+    }
+
+    .launch-glow {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+
+    .stat-fill {
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Main Title Menu Overlay -->
+  <div id="main-menu" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/35 backdrop-blur-[2px] p-3 sm:p-4 overflow-y-auto">
+    <div class="hud-pill max-w-2xl w-full p-5 sm:p-6 text-slate-100 shadow-2xl space-y-4 my-auto">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="menu-distance-tag" class="text-[11px] uppercase tracking-widest text-sky-300 font-bold">1,380m Straight Corridor</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/35 text-[10px] font-bold text-amber-300">LIVE SHOWROOM</span>
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mt-0.5">WAKEBREAKER</h1>
+          <p class="text-xs text-slate-300">Hydrofoil drag &amp; slalom sprint · Tune, spin, and launch</p>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-spin-livery" class="race-btn px-3 py-1.5 text-[11px] bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-300/30">
+            🎲 Spin Boat
+          </button>
+          <button type="button" id="btn-bonus-cr" class="race-btn px-3 py-1.5 text-[11px] bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-300/30">
+            🎁 +250 CR
+          </button>
+          <button type="button" id="btn-reset-save" class="text-[10px] uppercase tracking-wider text-rose-300/80 hover:text-rose-200 underline px-1.5">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Boat Livery Picker + Live Stat Bars -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-8">
+          <div class="text-[11px] uppercase tracking-wider text-sky-300/80 font-semibold mb-1.5">Hydrofoil Hangar</div>
+          <div id="menu-livery-grid" class="grid grid-cols-2 gap-2">
+            <button type="button" data-livery="0" class="livery-chip active flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-sky-300/20 text-left text-xs">
+              <span class="flex items-center gap-2 truncate"><span class="w-3 h-3 rounded-full bg-sky-400 shrink-0"></span><span class="font-bold truncate">Cobalt Razor</span></span>
+              <span data-livery-badge="0" class="font-mono text-[10px] text-emerald-300">OWNED</span>
+            </button>
+            <button type="button" data-livery="1" class="livery-chip flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-sky-300/20 text-left text-xs">
+              <span class="flex items-center gap-2 truncate"><span class="w-3 h-3 rounded-full bg-rose-500 shrink-0"></span><span class="font-bold truncate">Solar Flare</span></span>
+              <span data-livery-badge="1" class="font-mono text-[10px] text-amber-300">600 CR</span>
+            </button>
+            <button type="button" data-livery="2" class="livery-chip flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-sky-300/20 text-left text-xs">
+              <span class="flex items-center gap-2 truncate"><span class="w-3 h-3 rounded-full bg-amber-400 shrink-0"></span><span class="font-bold truncate">Venom Wing</span></span>
+              <span data-livery-badge="2" class="font-mono text-[10px] text-amber-300">950 CR</span>
+            </button>
+            <button type="button" data-livery="3" class="livery-chip flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-sky-300/20 text-left text-xs">
+              <span class="flex items-center gap-2 truncate"><span class="w-3 h-3 rounded-full bg-emerald-400 shrink-0"></span><span class="font-bold truncate">Frostbite GT</span></span>
+              <span data-livery-badge="3" class="font-mono text-[10px] text-amber-300">1,300 CR</span>
+            </button>
+            <button type="button" data-livery="4" class="livery-chip flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-sky-300/20 text-left text-xs">
+              <span class="flex items-center gap-2 truncate"><span class="w-3 h-3 rounded-full bg-violet-400 shrink-0"></span><span class="font-bold truncate">Volt Striker</span></span>
+              <span data-livery-badge="4" class="font-mono text-[10px] text-amber-300">1,750 CR</span>
+            </button>
+            <button type="button" data-livery="5" class="livery-chip flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-sky-300/20 text-left text-xs">
+              <span class="flex items-center gap-2 truncate"><span class="w-3 h-3 rounded-full bg-red-500 shrink-0"></span><span class="font-bold truncate">Sovereign</span></span>
+              <span data-livery-badge="5" class="font-mono text-[10px] text-amber-300">2,200 CR</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Telemetry Spec Bars -->
+        <div class="sm:col-span-4 rounded-xl bg-slate-900/80 border border-sky-300/20 p-3 flex flex-col justify-between space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white truncate" id="spec-boat-name">Cobalt Razor</span>
+            <span class="text-[10px] font-mono text-sky-300">SPEC</span>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px] text-slate-300 mb-0.5"><span>Top Speed</span><span id="stat-spd-val" class="font-mono text-cyan-300">78%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="stat-spd-bar" class="stat-fill h-full bg-cyan-400" style="width:78%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px] text-slate-300 mb-0.5"><span>Thrust</span><span id="stat-acc-val" class="font-mono text-amber-300">74%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="stat-acc-bar" class="stat-fill h-full bg-amber-400" style="width:74%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px] text-slate-300 mb-0.5"><span>Foil Grip</span><span id="stat-trn-val" class="font-mono text-emerald-300">72%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="stat-trn-bar" class="stat-fill h-full bg-emerald-400" style="width:72%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px] text-slate-300 mb-0.5"><span>Boost</span><span id="stat-bst-val" class="font-mono text-violet-300">70%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="stat-bst-bar" class="stat-fill h-full bg-violet-400" style="width:70%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rival Difficulty & Map -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div>
+          <label for="menu-map" class="block text-[10px] uppercase tracking-wider text-sky-300/80 mb-1">Sprint Map</label>
+          <select id="menu-map" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-sky-300/25 text-slate-100 font-semibold">
+            <option value="fjord" selected>Arctic Fjord (1.38 km)</option>
+            <option value="caldera">Sunset Caldera (1.84 km)</option>
+            <option value="neon">Neon Trench (2.25 km)</option>
+            <option value="atoll">Emerald Atoll (1.62 km)</option>
+            <option value="canyon">Glacial Canyon (2.05 km)</option>
+            <option value="harbor">Crimson Harbor (1.92 km)</option>
+          </select>
+        </div>
+        <div>
+          <label for="menu-diff" class="block text-[10px] uppercase tracking-wider text-sky-300/80 mb-1">Rival Pace</label>
+          <select id="menu-diff" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-sky-300/25 text-slate-100 font-semibold">
+            <option value="0.82">Chill (0.85x CR)</option>
+            <option value="1.0" selected>Pro GP (1.0x CR)</option>
+            <option value="1.12">Apex (1.12x CR)</option>
+            <option value="1.24">Polar Blitz (1.24x CR)</option>
+          </select>
+        </div>
+        <div>
+          <label for="menu-cam" class="block text-[10px] uppercase tracking-wider text-sky-300/80 mb-1">Start Camera</label>
+          <select id="menu-cam" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-sky-300/25 text-slate-100 font-semibold">
+            <option value="chase" selected>Chase Cam</option>
+            <option value="hood">Hood Cam</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-slate-900/70 border border-sky-300/15">
+        <span class="text-sky-300/85 font-semibold">Map Record</span>
+        <span id="menu-record" class="font-mono font-bold text-amber-300">--.--s</span>
+        <span class="text-[11px] text-slate-400">Drag boat in background to inspect</span>
+      </div>
+
+      <!-- Hydrofoil Upgrades (Menu + Mounted on 3D Boat) -->
+      <div class="rounded-xl bg-slate-900/75 border border-sky-300/20 p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Hydrofoil Upgrades</span>
+          <span id="menu-credits" class="text-xs font-mono text-emerald-300 font-bold">1,400 CR</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-[11px]">
+          <button type="button" id="upg-turbine" class="race-btn px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-sky-300/25 text-left">
+            <div class="font-bold text-sky-300">Turbine</div>
+            <div id="upg-turbine-lvl" class="text-slate-300 font-mono">Lv.1</div>
+            <div id="upg-turbine-cost" class="text-amber-300 font-mono">400 CR</div>
+          </button>
+          <button type="button" id="upg-foil" class="race-btn px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-sky-300/25 text-left">
+            <div class="font-bold text-emerald-300">Foil Wing</div>
+            <div id="upg-foil-lvl" class="text-slate-300 font-mono">Lv.1</div>
+            <div id="upg-foil-cost" class="text-amber-300 font-mono">350 CR</div>
+          </button>
+          <button type="button" id="upg-tank" class="race-btn px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-sky-300/25 text-left">
+            <div class="font-bold text-cyan-300">Boost Tank</div>
+            <div id="upg-tank-lvl" class="text-slate-300 font-mono">Lv.1</div>
+            <div id="upg-tank-cost" class="text-amber-300 font-mono">350 CR</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btn-start-sprint" class="race-btn launch-glow flex-1 py-3.5 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 text-slate-950 text-sm font-black uppercase tracking-wider">
+          ⚡ Launch Sprint
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Telemetry Bar -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="hud-pill px-3.5 py-2 flex items-center gap-4 text-slate-100 pointer-events-auto">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-sky-300/75">Speed</div>
+        <div id="hud-speed" class="text-base font-bold font-mono text-cyan-300">0 kt</div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-sky-300/75">Credits</div>
+        <div id="hud-credits" class="text-base font-bold font-mono text-emerald-300">1,400 CR</div>
+      </div>
+      <div class="hidden sm:block">
+        <div class="text-[10px] uppercase tracking-wider text-sky-300/75">Record</div>
+        <div id="hud-record" class="text-base font-bold font-mono text-amber-300">--.--s</div>
+      </div>
+      <div class="hidden md:block">
+        <div class="text-[10px] uppercase tracking-wider text-sky-300/75">Pos</div>
+        <div id="hud-pos" class="text-base font-bold font-mono text-slate-100">1 / 4</div>
+      </div>
+      <div class="hidden md:block">
+        <div class="text-[10px] uppercase tracking-wider text-sky-300/75">Time</div>
+        <div id="hud-time" class="text-base font-bold font-mono text-slate-100">0.00s</div>
+      </div>
+      <div class="hidden lg:block">
+        <div class="text-[10px] uppercase tracking-wider text-sky-300/75">Progress</div>
+        <div id="hud-prog" class="text-base font-bold font-mono text-sky-300">0%</div>
+      </div>
+    </div>
+
+    <div class="hud-pill p-1.5 flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-cam" class="race-btn px-3 py-1.5 text-xs bg-sky-600 hover:bg-sky-500 text-white">
+        Cam: Chase
+      </button>
+      <button id="btn-menu" class="race-btn px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600/60">
+        Menu
+      </button>
+      <button id="btn-restart" class="race-btn px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600/60">
+        Restart
+      </button>
+    </div>
+  </header>
+
+  <!-- Countdown / Wrong-Way Banner -->
+  <div id="center-banner" class="fixed inset-x-0 top-24 z-20 flex justify-center pointer-events-none">
+    <div id="banner-text" class="px-6 py-2.5 rounded-2xl bg-slate-950/80 border border-sky-300/30 text-3xl sm:text-5xl font-black tracking-tight text-amber-300 shadow-2xl">
+      3
+    </div>
+  </div>
+
+  <!-- Pickup Toast -->
+  <div id="pickup-toast" class="fixed top-20 left-3 z-20 hidden px-3 py-1.5 rounded-xl bg-emerald-950/85 border border-emerald-400/50 text-emerald-200 text-xs font-mono font-bold shadow-lg">
+    +75 CR
+  </div>
+
+  <!-- Minimap -->
+  <aside class="fixed top-20 right-3 z-20 hud-pill p-2 pointer-events-none hidden sm:block">
+    <canvas id="minimap-canvas" width="116" height="164" class="rounded-lg block"></canvas>
+  </aside>
+
+  <!-- Bottom Controls & Boost Gauge -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+    <div class="hud-pill px-3.5 py-2.5 w-full sm:w-64 pointer-events-auto">
+      <div class="flex items-center justify-between text-[11px] text-sky-200 mb-1">
+        <span class="font-semibold uppercase tracking-wider">Hydro Boost (Shift)</span>
+        <span id="hud-boost-txt" class="font-mono text-cyan-300">100%</span>
+      </div>
+      <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+        <div id="hud-boost-bar" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-75" style="width: 100%;"></div>
+      </div>
+      <div class="text-[10px] text-slate-400 mt-1.5">W/S or ↑/↓ Throttle · A/D or ←/→ Steer · R Rescue</div>
+    </div>
+
+    <!-- Touch / Click Controls -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-left" class="race-btn w-12 h-12 bg-slate-900/85 text-sky-200 border border-sky-300/25 text-lg">◀</button>
+      <button id="btn-right" class="race-btn w-12 h-12 bg-slate-900/85 text-sky-200 border border-sky-300/25 text-lg">▶</button>
+      <button id="btn-boost" class="race-btn px-4 h-12 bg-gradient-to-b from-cyan-400 to-sky-600 text-slate-950 text-xs uppercase tracking-wider">Boost</button>
+    </div>
+  </footer>
+
+  <!-- Finish Leaderboard Modal -->
+  <div id="finish-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="hud-pill max-w-md w-full p-6 text-slate-100 shadow-2xl">
+      <h2 class="text-2xl font-extrabold text-amber-300 mb-1">Fjord Sprint Complete</h2>
+      <p id="finish-record-note" class="text-xs text-sky-200/80 mb-4">Standings across the 920m straight corridor</p>
+      <div id="leaderboard-list" class="space-y-2 mb-5 text-sm"></div>
+      <button id="btn-race-again" class="race-btn w-full py-3 bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 text-sm">
+        Race Again
+      </button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (() => {
+      // =====================================================================
+      // 1. COURSE & ARCTIC FJORD CONFIGURATION
+      // =====================================================================
+      const GATE_RADIUS = 18;
+      const TRACK_HALF_WIDTH = 56;
+      const START_Z = 420;
+
+      // Base straight-line sprint waypoints along -Z (extended dynamically per map)
+      const WAYPOINTS = [
+        new THREE.Vector3(0, 0, 420),
+        new THREE.Vector3(0, 0, 266),
+        new THREE.Vector3(0, 0, 113),
+        new THREE.Vector3(0, 0, -40),
+        new THREE.Vector3(0, 0, -193),
+        new THREE.Vector3(0, 0, -346),
+        new THREE.Vector3(0, 0, -500)
+      ];
+
+      let currentFinishZ = -960;
+      let currentTrackLength = START_Z - currentFinishZ;
+
+      const ISLANDS = [
+        { x: -115, z: 280, r: 44, h: 48, color: 0xcbd5e1, trees: 4, lighthouse: true, caldera: false },
+        { x: 122,  z: 140, r: 52, h: 54, color: 0xe2e8f0, trees: 3 },
+        { x: -128, z: -20, r: 48, h: 46, color: 0xdbeafe, trees: 4 },
+        { x: 118,  z: -180, r: 54, h: 52, color: 0xe2e8f0, trees: 3 },
+        { x: -124, z: -340, r: 46, h: 44, color: 0xbae6fd, trees: 0 },
+        { x: 126,  z: -460, r: 42, h: 38, color: 0xcbd5e1, trees: 0 }
+      ];
+
+      const BRIDGES = [
+        { x: 0, z: 40, span: 128 },
+        { x: 0, z: -260, span: 128 }
+      ];
+
+      const ROCK_CLUSTERS = [
+        { x: -68, z: 340, s: 1.5 },
+        { x: 68,  z: 220, s: 1.35 },
+        { x: -72, z: 95, s: 1.7 },
+        { x: 70,  z: -95, s: 1.6 },
+        { x: -68, z: -210, s: 1.4 },
+        { x: 72,  z: -410, s: 1.55 }
+      ];
+
+      const TURBINES = [
+        { x: -165, z: 180, h: 56 },
+        { x: 168,  z: 20,  h: 52 },
+        { x: -172, z: -280, h: 54 }
+      ];
+
+      const MARINA_YACHTS = [
+        { x: -78, z: 418, rotY: Math.PI, color: 0xf97316 },
+        { x: -64, z: 424, rotY: Math.PI, color: 0xef4444 },
+        { x: 76,  z: 420, rotY: Math.PI, color: 0xfbbf24 }
+      ];
+
+      const MAPS = {
+        fjord: {
+          label: 'Arctic Fjord',
+          length: 1380,
+          bg: 0x071d2e,
+          fog: 0x133c55,
+          water: 0x116a87,
+          skyTop: '#04121e',
+          skyMid: '#0c2d48',
+          skyLow: '#7dd3fc',
+          auroraA: 'rgba(52, 211, 153, 0.24)',
+          auroraB: 'rgba(56, 189, 248, 0.30)',
+          lane: 0x0ea5e9,
+          bridgeTower: 0xe11d48,
+          floe: 0xdbeafe,
+          ridge: 0x334e68,
+          snow: 0xf0f9ff
+        },
+        caldera: {
+          label: 'Sunset Caldera',
+          length: 1840,
+          bg: 0x240d16,
+          fog: 0x5c2426,
+          water: 0x8f2d2e,
+          skyTop: '#160711',
+          skyMid: '#6b1d2f',
+          skyLow: '#fb923c',
+          auroraA: 'rgba(251, 146, 60, 0.26)',
+          auroraB: 'rgba(244, 63, 94, 0.26)',
+          lane: 0xf97316,
+          bridgeTower: 0xfbbf24,
+          floe: 0x451a1a,
+          ridge: 0x3b1d24,
+          snow: 0xfdba74
+        },
+        neon: {
+          label: 'Neon Trench',
+          length: 2250,
+          bg: 0x05091a,
+          fog: 0x0d1b3e,
+          water: 0x0f3b5c,
+          skyTop: '#030510',
+          skyMid: '#121842',
+          skyLow: '#22d3ee',
+          auroraA: 'rgba(168, 85, 247, 0.28)',
+          auroraB: 'rgba(34, 211, 238, 0.32)',
+          lane: 0x22d3ee,
+          bridgeTower: 0xc084fc,
+          floe: 0x38bdf8,
+          ridge: 0x1e293b,
+          snow: 0x67e8f9
+        },
+        atoll: {
+          label: 'Emerald Atoll',
+          length: 1620,
+          bg: 0x062426,
+          fog: 0x0f5257,
+          water: 0x0d9488,
+          skyTop: '#041c24',
+          skyMid: '#0f766e',
+          skyLow: '#99f6e4',
+          auroraA: 'rgba(45, 212, 191, 0.26)',
+          auroraB: 'rgba(163, 230, 53, 0.20)',
+          lane: 0x2dd4bf,
+          bridgeTower: 0xfacc15,
+          floe: 0x99f6e4,
+          ridge: 0x134e4a,
+          snow: 0xf0fdfa
+        },
+        canyon: {
+          label: 'Glacial Canyon',
+          length: 2050,
+          bg: 0x0b172a,
+          fog: 0x1e3a5f,
+          water: 0x1d4ed8,
+          skyTop: '#050c1a',
+          skyMid: '#1e3a8a',
+          skyLow: '#93c5fd',
+          auroraA: 'rgba(129, 140, 248, 0.28)',
+          auroraB: 'rgba(56, 189, 248, 0.28)',
+          lane: 0x60a5fa,
+          bridgeTower: 0xf43f5e,
+          floe: 0xe0f2fe,
+          ridge: 0x1e293b,
+          snow: 0xffffff
+        },
+        harbor: {
+          label: 'Crimson Harbor',
+          length: 1920,
+          bg: 0x1d0b10,
+          fog: 0x451722,
+          water: 0x7f1d1d,
+          skyTop: '#120509',
+          skyMid: '#4c1120',
+          skyLow: '#fda4af',
+          auroraA: 'rgba(251, 113, 133, 0.25)',
+          auroraB: 'rgba(251, 191, 36, 0.24)',
+          lane: 0xfb7185,
+          bridgeTower: 0xf59e0b,
+          floe: 0xfecdd3,
+          ridge: 0x3b121b,
+          snow: 0xffe4e6
+        }
+      };
+
+      const RECORDS_KEY = 'wakebreaker_sprint_records_v1';
+      const SAVE_KEY = 'wakebreaker_economy_save_v1';
+      function loadRecords() {
+        try {
+          return JSON.parse(localStorage.getItem(RECORDS_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      }
+      function saveRecords(recs) {
+        try {
+          localStorage.setItem(RECORDS_KEY, JSON.stringify(recs));
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+      function loadEconomySave() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+          if (!raw) return null;
+          return {
+            credits: typeof raw.credits === 'number' ? raw.credits : 1400,
+            unlockedLiveries: Array.isArray(raw.unlockedLiveries) && raw.unlockedLiveries.length ? raw.unlockedLiveries : [0],
+            selectedLivery: typeof raw.selectedLivery === 'number' ? raw.selectedLivery : 0,
+            upgrades: {
+              turbine: Math.min(3, Math.max(1, raw.upgrades?.turbine || 1)),
+              foil: Math.min(3, Math.max(1, raw.upgrades?.foil || 1)),
+              tank: Math.min(3, Math.max(1, raw.upgrades?.tank || 1))
+            }
+          };
+        } catch {
+          return null;
+        }
+      }
+      function persistEconomySave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify({
+            credits: race.credits,
+            unlockedLiveries: race.unlockedLiveries,
+            selectedLivery: race.selectedLivery,
+            upgrades: race.upgrades
+          }));
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+      let mapRecords = loadRecords();
+      function formatRecord(val) {
+        return typeof val === 'number' && isFinite(val) ? `${val.toFixed(2)}s` : '--.--s';
+      }
+
+      // =====================================================================
+      // 2. WEB AUDIO SYNTHESIZER (SAFE, OPTIONAL)
+      // =====================================================================
+      const audio = (() => {
+        let ctx = null;
+        const ensure = () => {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+          return ctx;
+        };
+        const tone = (freq, dur, type = 'triangle', gainVal = 0.08) => {
+          const c = ensure();
+          if (!c) return;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, c.currentTime);
+          g.gain.setValueAtTime(gainVal, c.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+          osc.connect(g).connect(c.destination);
+          osc.start();
+          osc.stop(c.currentTime + dur);
+        };
+        return {
+          countdown: (go) => go ? tone(880, 0.28, 'sawtooth', 0.08) : tone(440, 0.14, 'triangle', 0.06),
+          gate: () => tone(660, 0.12, 'sine', 0.06),
+          playGate: () => tone(660, 0.12, 'sine', 0.06),
+          boost: () => tone(320, 0.24, 'sawtooth', 0.07),
+          playBoost: () => tone(320, 0.24, 'sawtooth', 0.07),
+          pickup: () => {
+            tone(784, 0.10, 'triangle', 0.07);
+            setTimeout(() => tone(1046, 0.16, 'sine', 0.07), 70);
+          }
+        };
+      })();
+
+      // =====================================================================
+      // 3. THREE.JS SCENE, LIGHTING & WATER
+      // =====================================================================
+      const canvas = document.getElementById('game-canvas');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x071d2e);
+      scene.fog = new THREE.FogExp2(0x133c55, 0.00165);
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 2600);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.16;
+
+      // Procedural gradient sky dome + aurora veil
+      function makeSkyTexture(preset = MAPS.fjord) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 512);
+        grad.addColorStop(0.0, preset.skyTop);
+        grad.addColorStop(0.42, preset.skyMid);
+        grad.addColorStop(0.72, '#1b6b8a');
+        grad.addColorStop(1.0, preset.skyLow);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Soft aurora ribbons
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < 3; i++) {
+          const y = 110 + i * 48;
+          const ag = ctx.createLinearGradient(0, y - 24, 0, y + 24);
+          ag.addColorStop(0, 'rgba(52, 211, 153, 0)');
+          ag.addColorStop(0.5, i === 1 ? preset.auroraB : preset.auroraA);
+          ag.addColorStop(1, 'rgba(52, 211, 153, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          for (let x = 0; x <= 512; x += 32) {
+            ctx.lineTo(x, y + Math.sin(x * 0.02 + i * 2.1) * 18);
+          }
+          ctx.lineTo(512, y + 40);
+          ctx.lineTo(0, y + 40);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(1750, 32, 24),
+        new THREE.MeshBasicMaterial({ map: makeSkyTexture(MAPS.fjord), side: THREE.BackSide, fog: false })
+      );
+      scene.add(skyDome);
+
+      // Distant glacial mountain walls framing the fjord
+      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x334e68, roughness: 0.9, flatShading: true });
+      const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.65, flatShading: true });
+      for (let m = 0; m < 16; m++) {
+        const side = m % 2 === 0 ? -1 : 1;
+        const mz = 460 - m * 76;
+        const mx = side * (225 + (m % 3) * 32);
+        const mh = 110 + (m % 4) * 28;
+        const mr = 78 + (m % 3) * 18;
+        const mountain = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 7), ridgeMat);
+        mountain.position.set(mx, mh * 0.35 - 8, mz);
+        scene.add(mountain);
+
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.44, mh * 0.34, 7), snowCapMat);
+        cap.position.set(mx, mh * 0.68 - 8, mz);
+        scene.add(cap);
+      }
+
+      const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0c3b54, 1.15);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.65);
+      sun.position.set(160, 220, 120);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 20;
+      sun.shadow.camera.far = 900;
+      const sBound = 420;
+      sun.shadow.camera.left = -sBound;
+      sun.shadow.camera.right = sBound;
+      sun.shadow.camera.top = sBound;
+      sun.shadow.camera.bottom = -sBound;
+      scene.add(sun);
+
+      // Subtle rim light for hydrofoil silhouettes
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      rimLight.position.set(-140, 70, -240);
+      scene.add(rimLight);
+
+      function sampleWave(x, z, t) {
+        return (
+          Math.sin(x * 0.035 + t * 1.6) * 0.42 +
+          Math.cos(z * 0.028 - t * 1.25) * 0.34 +
+          Math.sin((x + z) * 0.018 + t * 0.9) * 0.22
+        );
+      }
+
+      // Procedural water bump/ripple texture
+      function makeWaterTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0b526b';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 4) {
+          const alpha = 0.04 + 0.05 * Math.sin(y * 0.25);
+          ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
+          ctx.fillRect(0, y, 256, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(26, 30);
+        return tex;
+      }
+
+      // Fjord water surface
+      const waterGeo = new THREE.PlaneGeometry(1600, 1900, 96, 112);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterBase = new Float32Array(waterGeo.attributes.position.array);
+      const waterTex = makeWaterTexture();
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x116a87,
+        map: waterTex,
+        roughness: 0.16,
+        metalness: 0.58,
+        flatShading: true
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.set(0, 0, -80);
+      waterMesh.receiveShadow = true;
+      scene.add(waterMesh);
+
+      // =====================================================================
+      // 4. FJORD CLIFFS, BRIDGES, TURBINES, YACHTS & ICE FLOES
+      // =====================================================================
+      const lighthouseBeams = [];
+      for (const isl of ISLANDS) {
+        const g = new THREE.Group();
+        g.position.set(isl.x, 0, isl.z);
+
+        const peak = new THREE.Mesh(
+          new THREE.ConeGeometry(isl.r, isl.h, 8),
+          new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.85, flatShading: true })
+        );
+        peak.position.y = isl.h * 0.45;
+        peak.castShadow = true;
+        peak.receiveShadow = true;
+        g.add(peak);
+
+        if (isl.lighthouse) {
+          const tower = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.2, 3.6, 18, 10),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+          );
+          tower.position.y = isl.h * 0.65;
+          g.add(tower);
+
+          const beam = new THREE.Mesh(
+            new THREE.ConeGeometry(16, 55, 16, 1, true),
+            new THREE.MeshBasicMaterial({
+              color: 0xfef08a,
+              transparent: true,
+              opacity: 0.14,
+              side: THREE.DoubleSide,
+              depthWrite: false
+            })
+          );
+          beam.position.set(24, isl.h * 0.72, 0);
+          beam.rotation.z = -Math.PI / 2;
+          g.add(beam);
+          lighthouseBeams.push(g);
+        }
+        scene.add(g);
+      }
+
+      const bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7, metalness: 0.3 });
+      const towerMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45, metalness: 0.25 });
+      for (const br of BRIDGES) {
+        const bg = new THREE.Group();
+        bg.position.set(br.x, 26, br.z);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(br.span, 3.2, 11), bridgeDeckMat);
+        deck.castShadow = true;
+        bg.add(deck);
+        [-42, 42].forEach((tx) => {
+          const pylon = new THREE.Mesh(new THREE.BoxGeometry(4.2, 34, 4.2), towerMat);
+          pylon.position.set(tx, 16, 0);
+          bg.add(pylon);
+        });
+        scene.add(bg);
+      }
+
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, flatShading: true });
+      for (const rc of ROCK_CLUSTERS) {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(6.5 * rc.s, 0), rockMat);
+        rock.position.set(rc.x, 1.8 * rc.s, rc.z);
+        rock.castShadow = true;
+        scene.add(rock);
+      }
+
+      const turbineRotors = [];
+      for (const tb of TURBINES) {
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.1, 2.2, tb.h, 8),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 })
+        );
+        pole.position.set(tb.x, tb.h * 0.5, tb.z);
+        scene.add(pole);
+
+        const rotor = new THREE.Group();
+        rotor.position.set(tb.x, tb.h, tb.z);
+        for (let b = 0; b < 3; b++) {
+          const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 18, 0.5),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+          );
+          blade.position.y = 8;
+          const holder = new THREE.Group();
+          holder.rotation.z = (b * Math.PI * 2) / 3;
+          holder.add(blade);
+          rotor.add(holder);
+        }
+        scene.add(rotor);
+        turbineRotors.push(rotor);
+      }
+
+      for (const y of MARINA_YACHTS) {
+        const hull = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 2.2, 13),
+          new THREE.MeshStandardMaterial({ color: y.color, roughness: 0.35, metalness: 0.2 })
+        );
+        hull.position.set(y.x, 1.1, y.z);
+        hull.rotation.y = y.rotY;
+        scene.add(hull);
+      }
+
+      const iceFloes = [];
+      const floeMat = new THREE.MeshStandardMaterial({
+        color: 0xdbeafe,
+        roughness: 0.22,
+        metalness: 0.15,
+        flatShading: true
+      });
+      for (let f = 0; f < 18; f++) {
+        const side = f % 2 === 0 ? -1 : 1;
+        const fx = side * (66 + (f % 3) * 14);
+        const fz = 360 - f * 48;
+        const floe = new THREE.Mesh(new THREE.CylinderGeometry(5.2 + (f % 3) * 2.1, 6.0 + (f % 3) * 2.1, 1.3, 6), floeMat);
+        floe.position.set(fx, 0.2, fz);
+        scene.add(floe);
+        iceFloes.push({ mesh: floe, x: fx, z: fz, phase: f * 0.6 });
+      }
+
+      // =====================================================================
+      // 5. SPRINT CORRIDOR, GATES, SLALOM BUOYS & BOOST PADS
+      // =====================================================================
+      const gateMeshes = [];
+      const boostPads = [];
+      const slalomBuoys = [];
+      const creditPods = [];
+      const courseGroup = new THREE.Group();
+      scene.add(courseGroup);
+
+      const laneGeo = new THREE.PlaneGeometry(TRACK_HALF_WIDTH * 1.65, 1);
+      laneGeo.rotateX(-Math.PI / 2);
+      const laneMesh = new THREE.Mesh(
+        laneGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0x0ea5e9,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      courseGroup.add(laneMesh);
+
+      const ribbonLine = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+      );
+      courseGroup.add(ribbonLine);
+
+      const edgeLines = [-TRACK_HALF_WIDTH, TRACK_HALF_WIDTH].map((lx) => {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.32 })
+        );
+        line.position.x = lx;
+        courseGroup.add(line);
+        return line;
+      });
+
+      const coursePropsGroup = new THREE.Group();
+      courseGroup.add(coursePropsGroup);
+
+      function rebuildSprintCourse(trackLength) {
+        currentTrackLength = trackLength;
+        currentFinishZ = START_Z - trackLength;
+
+        // Clear old dynamic gates, buoys, pads & extended props
+        gateMeshes.length = 0;
+        boostPads.length = 0;
+        slalomBuoys.length = 0;
+        creditPods.length = 0;
+        while (coursePropsGroup.children.length > 0) {
+          coursePropsGroup.remove(coursePropsGroup.children[0]);
+        }
+
+        // Resize lane ribbon & boundary lines
+        const midZ = (START_Z + currentFinishZ) * 0.5;
+        laneMesh.scale.set(1, 1, trackLength);
+        laneMesh.position.set(0, 0.16, midZ);
+
+        ribbonLine.geometry.dispose();
+        ribbonLine.geometry = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0.35, START_Z),
+          new THREE.Vector3(0, 0.35, currentFinishZ)
+        ]);
+
+        edgeLines.forEach((line) => {
+          line.geometry.dispose();
+          line.geometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 0.25, START_Z + 12),
+            new THREE.Vector3(0, 0.25, currentFinishZ - 12)
+          ]);
+        });
+
+        // Build gates every ~230m along the full sprint length
+        const gateCount = Math.max(5, Math.round(trackLength / 230));
+        const gatePositions = [];
+        for (let i = 0; i <= gateCount; i++) {
+          const z = START_Z - (i / gateCount) * trackLength;
+          gatePositions.push(new THREE.Vector3(0, 0, z));
+        }
+        WAYPOINTS.length = 0;
+        WAYPOINTS.push(...gatePositions);
+
+        const buoyMat = new THREE.MeshStandardMaterial({
+          color: 0xf97316,
+          roughness: 0.4,
+          metalness: 0.2
+        });
+        const finishBuoyMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          roughness: 0.4,
+          metalness: 0.2
+        });
+
+        gatePositions.forEach((wp, idx) => {
+          const isFinish = idx === gatePositions.length - 1;
+          const group = new THREE.Group();
+          group.position.copy(wp);
+
+          [-GATE_RADIUS, GATE_RADIUS].forEach((offset) => {
+            const buoy = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.4, 2.2, 6.5, 10),
+              idx === 0 || isFinish ? finishBuoyMat : buoyMat
+            );
+            buoy.position.set(offset, 2.6, 0);
+            buoy.castShadow = true;
+            group.add(buoy);
+
+            const beacon = new THREE.Mesh(
+              new THREE.SphereGeometry(0.95, 10, 10),
+              new THREE.MeshBasicMaterial({
+                color: isFinish ? 0x4ade80 : idx === 0 ? 0xfef08a : 0x38bdf8
+              })
+            );
+            beacon.position.set(offset, 6.6, 0);
+            group.add(beacon);
+          });
+
+          const archMat = new THREE.MeshBasicMaterial({
+            color: isFinish ? 0x4ade80 : idx === 0 ? 0xfbbf24 : 0x38bdf8,
+            transparent: true,
+            opacity: 0.24,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(GATE_RADIUS, 0.35, 8, 36), archMat);
+          arch.position.y = 7.5;
+          group.add(arch);
+
+          coursePropsGroup.add(group);
+          gateMeshes.push({ wp, archMat });
+
+          if (!isFinish) {
+            const nextWp = gatePositions[idx + 1];
+            const segMidZ = (wp.z + nextWp.z) * 0.5;
+            const laneX = (idx % 2 === 0 ? -1 : 1) * 12;
+
+            const slalomMesh = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.9, 1.5, 4.2, 8),
+              new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })
+            );
+            slalomMesh.position.set(-laneX, 1.6, wp.z - (wp.z - nextWp.z) * 0.25);
+            coursePropsGroup.add(slalomMesh);
+            slalomBuoys.push({
+              mesh: slalomMesh,
+              x: -laneX,
+              z: slalomMesh.position.z,
+              phase: idx * 0.7
+            });
+
+            const padPos = new THREE.Vector3(laneX, 0, segMidZ);
+            const padMesh = new THREE.Mesh(
+              new THREE.RingGeometry(4.2, 7.6, 24).rotateX(-Math.PI / 2),
+              new THREE.MeshBasicMaterial({
+                color: 0x22d3ee,
+                transparent: true,
+                opacity: 0.65,
+                side: THREE.DoubleSide
+              })
+            );
+            padMesh.position.set(padPos.x, 0.28, padPos.z);
+            coursePropsGroup.add(padMesh);
+            boostPads.push({ pos: padPos, radius: 10.5, mesh: padMesh });
+
+            // Collectible glowing credit pod along each sprint segment
+            const podX = -laneX * 0.65;
+            const podZ = wp.z - (wp.z - nextWp.z) * 0.62;
+            const podGroup = new THREE.Group();
+            podGroup.position.set(podX, 2.2, podZ);
+            const outerRing = new THREE.Mesh(
+              new THREE.TorusGeometry(2.3, 0.35, 10, 24),
+              new THREE.MeshStandardMaterial({
+                color: 0x34d399,
+                emissive: 0x10b981,
+                emissiveIntensity: 0.65,
+                metalness: 0.5,
+                roughness: 0.2
+              })
+            );
+            const coreGem = new THREE.Mesh(
+              new THREE.OctahedronGeometry(1.05, 0),
+              new THREE.MeshBasicMaterial({ color: 0xfef08a })
+            );
+            podGroup.add(outerRing, coreGem);
+            coursePropsGroup.add(podGroup);
+            creditPods.push({
+              pos: new THREE.Vector3(podX, 0, podZ),
+              radius: 9.5,
+              value: 75,
+              collected: false,
+              respawnTimer: 0,
+              group: podGroup
+            });
+          }
+        });
+
+        // Extend flanking cliffs, bridges, and ice floes past the finish line
+        for (let z = 320; z >= currentFinishZ - 140; z -= 260) {
+          [-128, 128].forEach((x, sideIdx) => {
+            const h = 44 + ((Math.abs(z) + sideIdx * 17) % 24);
+            const peak = new THREE.Mesh(
+              new THREE.ConeGeometry(48, h, 7),
+              new THREE.MeshStandardMaterial({ color: ridgeMat.color, roughness: 0.9, flatShading: true })
+            );
+            peak.position.set(x, h * 0.35 - 4, z);
+            coursePropsGroup.add(peak);
+          });
+
+          if (z < 180 && z > currentFinishZ + 120) {
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(128, 3.2, 11), bridgeDeckMat);
+            bridge.position.set(0, 26, z);
+            coursePropsGroup.add(bridge);
+          }
+        }
+
+        const floeCount = Math.min(48, Math.max(18, Math.floor(trackLength / 52)));
+        for (let f = 0; f < floeCount; f++) {
+          const side = f % 2 === 0 ? -1 : 1;
+          const fx = side * (66 + (f % 3) * 14);
+          const fz = START_Z - 60 - (f / floeCount) * (trackLength - 40);
+          const floe = new THREE.Mesh(
+            new THREE.CylinderGeometry(5.2 + (f % 3) * 2.1, 6.0 + (f % 3) * 2.1, 1.3, 6),
+            floeMat
+          );
+          floe.position.set(fx, 0.2, fz);
+          coursePropsGroup.add(floe);
+          iceFloes.push({ mesh: floe, x: fx, z: fz, phase: f * 0.6 });
+        }
+      }
+
+      // =====================================================================
+      // 6. HYDROFOIL RACE BOATS & WAKE RIBBONS
+      // =====================================================================
+      function makeCarbonTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#1e293b';
+        for (let y = 0; y < 64; y += 8) {
+          for (let x = 0; x < 64; x += 8) {
+            if (((x + y) / 8) % 2 === 0) ctx.fillRect(x, y, 4, 4);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 4);
+        return tex;
+      }
+      const carbonTex = makeCarbonTexture();
+
+      function makeLiveryTexture(hullHex, accentHex) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = `#${hullHex.toString(16).padStart(6, '0')}`;
+        ctx.fillRect(0, 0, 256, 256);
+        // High-contrast racing stripes & chevron accents
+        ctx.fillStyle = `#${accentHex.toString(16).padStart(6, '0')}`;
+        ctx.fillRect(102, 0, 52, 256);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(88, 0, 8, 256);
+        ctx.fillRect(160, 0, 8, 256);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function buildHydrofoilBoat(hullHex, accentHex, isPlayer) {
+        const root = new THREE.Group();
+
+        const liveryTex = makeLiveryTexture(hullHex, accentHex);
+        const hullMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: liveryTex,
+          roughness: 0.16,
+          metalness: 0.52
+        });
+        const accentMat = new THREE.MeshStandardMaterial({
+          color: accentHex,
+          roughness: 0.2,
+          metalness: 0.42
+        });
+        const carbonMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          map: carbonTex,
+          roughness: 0.42,
+          metalness: 0.68
+        });
+        const glassMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          roughness: 0.08,
+          metalness: 0.9
+        });
+        const glowMat = new THREE.MeshBasicMaterial({
+          color: isPlayer ? 0x38bdf8 : 0xfbbf24
+        });
+
+        // Twin catamaran sponsons + angled nose cones + LED underglow
+        [-1.55, 1.55].forEach((sx) => {
+          const sponson = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.08, 9.8), hullMat);
+          sponson.position.set(sx, 0.72, 0);
+          sponson.castShadow = true;
+          root.add(sponson);
+
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.86, 3.0, 4), hullMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.rotation.y = Math.PI / 4;
+          nose.position.set(sx, 0.68, 6.2);
+          nose.castShadow = true;
+          root.add(nose);
+
+          const underglow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 8.2), glowMat);
+          underglow.position.set(sx * 1.28, 0.28, 0.2);
+          root.add(underglow);
+        });
+
+        // Swept front canards
+        [-2.25, 2.25].forEach((cx) => {
+          const canard = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.14, 1.15), carbonMat);
+          canard.position.set(cx, 1.05, 4.4);
+          canard.rotation.y = cx < 0 ? 0.24 : -0.24;
+          root.add(canard);
+        });
+
+        // Center cockpit deck, racing stripe, wraparound canopy, roll-hoop & pilot helmet
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.78, 8.0), accentMat);
+        deck.position.set(0, 1.25, -0.4);
+        root.add(deck);
+
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 9.6), glowMat);
+        stripe.position.set(0, 1.66, 0.2);
+        root.add(stripe);
+
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.92, 3.5), glassMat);
+        canopy.position.set(0, 1.84, -0.55);
+        root.add(canopy);
+
+        const rollHoop = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.11, 8, 18, Math.PI), carbonMat);
+        rollHoop.position.set(0, 2.15, -1.2);
+        root.add(rollHoop);
+
+        const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), hullMat);
+        helmet.position.set(0, 2.25, -0.95);
+        root.add(helmet);
+
+        // Submerged hydrofoil struts & wing
+        [-1.55, 1.55].forEach((sx) => {
+          const strut = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.35, 1.1), carbonMat);
+          strut.position.set(sx, -0.25, -0.4);
+          root.add(strut);
+        });
+        const hydroFoil = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 0.95), accentMat);
+        hydroFoil.position.set(0, -0.88, -0.4);
+        root.add(hydroFoil);
+
+        // Rear wing, diffuser vanes, endplates & twin pivoting outboards with prop blur discs
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.26, 1.3), carbonMat);
+        wing.position.set(0, 2.42, -4.1);
+        root.add(wing);
+
+        [-0.9, 0, 0.9].forEach((vx) => {
+          const vane = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.65, 1.1), carbonMat);
+          vane.position.set(vx, 0.62, -4.6);
+          root.add(vane);
+        });
+
+        [-3.0, 3.0].forEach((wx) => {
+          const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.92, 1.35), accentMat);
+          endplate.position.set(wx, 2.38, -4.1);
+          root.add(endplate);
+        });
+
+        const outboardPivot = new THREE.Group();
+        outboardPivot.position.set(0, 1.1, -4.8);
+        const propDiscs = [];
+        [-1.1, 1.1].forEach((ox) => {
+          const pod = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.18, 1.3), carbonMat);
+          pod.position.set(ox, 0, 0);
+          outboardPivot.add(pod);
+
+          const propDisc = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.72, 0.72, 0.06, 12),
+            new THREE.MeshBasicMaterial({
+              color: 0xe0f2fe,
+              transparent: true,
+              opacity: 0.45,
+              side: THREE.DoubleSide
+            })
+          );
+          propDisc.rotation.x = Math.PI / 2;
+          propDisc.position.set(ox, -0.32, -0.78);
+          outboardPivot.add(propDisc);
+          propDiscs.push(propDisc);
+        });
+        root.add(outboardPivot);
+
+        // Twin rooster-tail spray plumes
+        const sprays = [];
+        [-1.25, 1.25].forEach((sx) => {
+          const plume = new THREE.Mesh(
+            new THREE.ConeGeometry(0.85, 3.8, 8, 1, true),
+            new THREE.MeshBasicMaterial({
+              color: isPlayer ? 0xbae6fd : 0xf1f5f9,
+              transparent: true,
+              opacity: 0,
+              side: THREE.DoubleSide,
+              depthWrite: false
+            })
+          );
+          plume.position.set(sx, 1.4, -6.2);
+          plume.rotation.x = -Math.PI * 0.36;
+          root.add(plume);
+          sprays.push(plume);
+        });
+
+        // Upgradeable visual parts mounted on the boat (toggled/scaled by upgrade levels)
+        const upgradeParts = new THREE.Group();
+        const twinThrusters = new THREE.Group();
+        [-1.35, -0.55, 0.55, 1.35].forEach((tx, idx) => {
+          const nozzle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.30, 0.44, 1.45, 8),
+            new THREE.MeshStandardMaterial({
+              color: 0xf59e0b,
+              emissive: 0xea580c,
+              emissiveIntensity: 0.45,
+              metalness: 0.85,
+              roughness: 0.22
+            })
+          );
+          nozzle.rotation.x = Math.PI / 2;
+          nozzle.position.set(tx, 1.62, -5.15);
+          nozzle.userData.quadOnly = idx === 0 || idx === 3;
+          twinThrusters.add(nozzle);
+        });
+        twinThrusters.visible = false;
+        upgradeParts.add(twinThrusters);
+
+        const aeroCanards = new THREE.Group();
+        [-3.35, 3.35].forEach((cx) => {
+          const fin = new THREE.Mesh(
+            new THREE.BoxGeometry(1.75, 0.16, 1.35),
+            new THREE.MeshStandardMaterial({ color: 0x34d399, metalness: 0.55, roughness: 0.28 })
+          );
+          fin.position.set(cx, 1.15, 3.6);
+          aeroCanards.add(fin);
+        });
+        aeroCanards.visible = false;
+        upgradeParts.add(aeroCanards);
+
+        const boostPods = new THREE.Group();
+        [-2.08, 2.08].forEach((px) => {
+          const tank = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.46, 0.46, 4.2, 12),
+            new THREE.MeshStandardMaterial({
+              color: 0x22d3ee,
+              emissive: 0x0284c7,
+              emissiveIntensity: 0.55,
+              roughness: 0.18,
+              metalness: 0.5
+            })
+          );
+          tank.rotation.x = Math.PI / 2;
+          tank.position.set(px, 1.38, -1.5);
+          boostPods.add(tank);
+        });
+        boostPods.visible = false;
+        upgradeParts.add(boostPods);
+
+        root.add(upgradeParts);
+
+        // Wake ribbon segments
+        const wakes = [];
+        for (let i = 0; i < 12; i++) {
+          const wMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.8 + i * 0.5, 3.4),
+            new THREE.MeshBasicMaterial({
+              color: isPlayer ? 0x7dd3fc : 0xe2e8f0,
+              transparent: true,
+              opacity: 0,
+              side: THREE.DoubleSide,
+              depthWrite: false
+            })
+          );
+          wMesh.rotation.x = -Math.PI / 2;
+          scene.add(wMesh);
+          wakes.push({ mesh: wMesh, pos: new THREE.Vector3() });
+        }
+
+        scene.add(root);
+        return { root, outboardPivot, propDiscs, sprays, wakes, twinThrusters, aeroCanards, boostPods };
+      }
+
+      const BOAT_SPECS = [
+        { name: 'Cobalt Razor',    hull: 0x0284c7, accent: 0x38bdf8, price: 0,    speedMult: 1.00, accelMult: 1.00, turnMult: 1.02, boostMult: 1.00, isPlayer: true,  aiSkill: 1.0 },
+        { name: 'Solar Flare',     hull: 0xdc2626, accent: 0xfbbf24, price: 600,  speedMult: 1.05, accelMult: 1.06, turnMult: 0.98, boostMult: 1.04, isPlayer: false, aiSkill: 1.03 },
+        { name: 'Venom Wing',      hull: 0xd97706, accent: 0xfef08a, price: 950,  speedMult: 1.03, accelMult: 1.04, turnMult: 1.12, boostMult: 1.02, isPlayer: false, aiSkill: 0.98 },
+        { name: 'Frostbite GT',    hull: 0x059669, accent: 0x6ee7b7, price: 1300, speedMult: 1.06, accelMult: 1.02, turnMult: 1.05, boostMult: 1.14, isPlayer: false, aiSkill: 0.94 },
+        { name: 'Volt Striker',    hull: 0x7c3aed, accent: 0x38bdf8, price: 1750, speedMult: 1.11, accelMult: 1.10, turnMult: 1.04, boostMult: 1.10, isPlayer: false, aiSkill: 1.05 },
+        { name: 'Sovereign',       hull: 0xb91c1c, accent: 0xf59e0b, price: 2200, speedMult: 1.15, accelMult: 1.14, turnMult: 1.08, boostMult: 1.18, isPlayer: false, aiSkill: 1.07 }
+      ];
+
+      const boats = BOAT_SPECS.slice(0, 4).map((spec) => {
+        const vis = buildHydrofoilBoat(spec.hull, spec.accent, spec.isPlayer);
+        const scale = spec.isPlayer ? 1.48 : 1.35;
+        vis.root.scale.setScalar(scale);
+        vis.wakes.forEach((w) => {
+          w.mesh.scale.set(scale * 1.15, scale * 1.15, 1);
+        });
+        return {
+          ...spec,
+          root: vis.root,
+          outboardPivot: vis.outboardPivot,
+          propDiscs: vis.propDiscs,
+          sprays: vis.sprays,
+          wakes: vis.wakes,
+          twinThrusters: vis.twinThrusters,
+          aeroCanards: vis.aeroCanards,
+          boostPods: vis.boostPods,
+          pos: new THREE.Vector3(),
+          vel: new THREE.Vector3(),
+          heading: Math.PI, // Facing -Z
+          speed: 0,
+          boost: 100,
+          boosting: false,
+          slipstream: false,
+          lap: 1,
+          nextGate: 1,
+          gatesHit: 0,
+          lastGatePos: new THREE.Vector3(),
+          lastGateHeading: Math.PI,
+          lapStartTime: 0,
+          bestLapTime: null,
+          finished: false,
+          finishTime: null,
+          wrongWay: false,
+          boostCooldown: 0
+        };
+      });
+      const player = boats[0];
+
+      // =====================================================================
+      // 7. RACE STATE, RESET, PROGRESS & MINIMAP
+      // =====================================================================
+      const savedEcon = loadEconomySave();
+      const race = {
+        phase: 'menu', // 'menu' | 'countdown' | 'racing' | 'finished'
+        mapId: 'fjord',
+        countdownTimer: 3.6,
+        lastCountStep: 4,
+        elapsed: 0,
+        cameraMode: 'chase', // 'chase' | 'hood'
+        aiMultiplier: 1.0,
+        selectedLivery: savedEcon ? savedEcon.selectedLivery : 0,
+        unlockedLiveries: savedEcon ? savedEcon.unlockedLiveries : [0],
+        credits: savedEcon ? savedEcon.credits : 1400,
+        upgrades: savedEcon ? savedEcon.upgrades : { turbine: 1, foil: 1, tank: 1 }
+      };
+
+      function applyMapTheme(mapId) {
+        const preset = MAPS[mapId] || MAPS.fjord;
+        race.mapId = mapId;
+        scene.background = new THREE.Color(preset.bg);
+        scene.fog = new THREE.FogExp2(preset.fog, 0.00145);
+        if (skyDome.material.map) skyDome.material.map.dispose();
+        skyDome.material.map = makeSkyTexture(preset);
+        skyDome.material.needsUpdate = true;
+        waterMat.color.setHex(preset.water);
+        laneMesh.material.color.setHex(preset.lane);
+        towerMat.color.setHex(preset.bridgeTower);
+        floeMat.color.setHex(preset.floe);
+        ridgeMat.color.setHex(preset.ridge);
+        snowCapMat.color.setHex(preset.snow);
+
+        rebuildSprintCourse(preset.length || 1380);
+
+        const distTag = document.getElementById('menu-distance-tag');
+        if (distTag) distTag.textContent = `${currentTrackLength.toLocaleString()}m Straight Corridor`;
+
+        const recStr = formatRecord(mapRecords[mapId]);
+        document.getElementById('menu-record').textContent = recStr;
+        const hudRec = document.getElementById('hud-record');
+        if (hudRec) hudRec.textContent = recStr;
+      }
+
+      function buyUpgrade(key) {
+        const lv = race.upgrades[key];
+        if (lv >= 3) return;
+        const cost = UPGRADE_COSTS[key][lv];
+        if (race.credits < cost) return;
+        race.credits -= cost;
+        race.upgrades[key] = lv + 1;
+        audio.playGate();
+        syncUpgradeVisualsAndUI();
+      }
+
+      const startDir = new THREE.Vector3(0, 0, -1);
+      const startHeading = Math.PI;
+      const perpStart = new THREE.Vector3(1, 0, 0);
+
+      function resetRace() {
+        race.phase = 'countdown';
+        race.countdownTimer = 3.6;
+        race.lastCountStep = 4;
+        race.elapsed = 0;
+
+        const offsets = [-14, -4.5, 4.5, 14];
+        const rows = [-6, -6, -16, -16];
+        boats.forEach((b, i) => {
+          b.pos.copy(WAYPOINTS[0])
+            .addScaledVector(perpStart, offsets[i])
+            .addScaledVector(startDir, rows[i]);
+          b.heading = startHeading;
+          b.speed = 0;
+          b.vel.set(0, 0, 0);
+          b.boost = 100;
+          b.boosting = false;
+          b.slipstream = false;
+          b.lap = 1;
+          b.nextGate = 1;
+          b.gatesHit = 0;
+          b.lastGatePos.copy(b.pos);
+          b.lastGateHeading = startHeading;
+          b.lapStartTime = 0;
+          b.bestLapTime = null;
+          b.finished = false;
+          b.finishTime = null;
+          b.wrongWay = false;
+          b.boostCooldown = 0;
+          b.wakes.forEach(w => { w.mesh.material.opacity = 0; });
+        });
+
+        document.getElementById('finish-modal').classList.add('hidden');
+        document.getElementById('finish-modal').classList.remove('flex');
+      }
+
+      function computeRaceProgress(b) {
+        const distTraveled = Math.max(0, START_Z - b.pos.z);
+        return distTraveled / currentTrackLength;
+      }
+
+      const minimapCanvas = document.getElementById('minimap-canvas');
+      const minimapCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
+
+      function drawMinimap() {
+        if (!minimapCtx) return;
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        const span = currentTrackLength + 160;
+        const scale = (h * 0.82) / span;
+        const toMap = (x, z) => [w * 0.5 + x * scale, h * 0.91 + (z - START_Z) * scale];
+
+        minimapCtx.clearRect(0, 0, w, h);
+        minimapCtx.fillStyle = 'rgba(7, 26, 40, 0.75)';
+        minimapCtx.fillRect(0, 0, w, h);
+
+        for (const isl of ISLANDS) {
+          const [ix, iz] = toMap(isl.x, isl.z);
+          minimapCtx.fillStyle = 'rgba(186, 230, 253, 0.25)';
+          minimapCtx.beginPath();
+          minimapCtx.arc(ix, iz, Math.max(3, isl.r * scale), 0, Math.PI * 2);
+          minimapCtx.fill();
+        }
+
+        const [sStartX, sStartZ] = toMap(0, WAYPOINTS[0].z);
+        const [sEndX, sEndZ] = toMap(0, WAYPOINTS[WAYPOINTS.length - 1].z);
+        minimapCtx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        minimapCtx.lineWidth = 4;
+        minimapCtx.beginPath();
+        minimapCtx.moveTo(sStartX, sStartZ);
+        minimapCtx.lineTo(sEndX, sEndZ);
+        minimapCtx.stroke();
+
+        minimapCtx.fillStyle = '#4ade80';
+        minimapCtx.beginPath();
+        minimapCtx.arc(sEndX, sEndZ, 4.5, 0, Math.PI * 2);
+        minimapCtx.fill();
+
+        const boatColors = ['#38bdf8', '#f87171', '#fb923c', '#4ade80'];
+        boats.forEach((b, i) => {
+          const [bx, bz] = toMap(b.pos.x, b.pos.z);
+          minimapCtx.fillStyle = boatColors[i] || '#ffffff';
+          minimapCtx.beginPath();
+          minimapCtx.arc(bx, bz, b.isPlayer ? 4.5 : 3.0, 0, Math.PI * 2);
+          minimapCtx.fill();
+        });
+      }
+
+      function showLeaderboard() {
+        race.phase = 'finished';
+        // Assign estimated finish times to any remaining AI boats for clean standings
+        const ranked = boats.slice().sort((a, b) => {
+          if (a.finished && b.finished) return a.finishTime - b.finishTime;
+          if (a.finished) return -1;
+          if (b.finished) return 1;
+          return computeRaceProgress(b) - computeRaceProgress(a);
+        });
+
+        const list = document.getElementById('leaderboard-list');
+        list.innerHTML = ranked.map((b, idx) => {
+          const timeStr = b.finishTime != null ? `${b.finishTime.toFixed(2)}s` : `${Math.round(computeRaceProgress(b) * 100)}%`;
+          const highlight = b.isPlayer ? 'bg-sky-500/20 border-sky-400/50 text-white' : 'bg-slate-900/70 border-slate-700/70 text-slate-300';
+          return `<div class="flex items-center justify-between px-3 py-2 rounded-xl border ${highlight}">
+            <span class="font-bold">#${idx + 1} ${b.name}</span>
+            <span class="font-mono text-xs">${timeStr}</span>
+          </div>`;
+        }).join('');
+
+        // Reward credits based on player placement, difficulty, gates & new record bonus
+        const playerRank = ranked.indexOf(player) + 1;
+        let reward = Math.round(([650, 420, 260, 140][playerRank - 1] || 120) * Math.max(0.85, race.aiMultiplier));
+        reward += player.gatesHit * 25;
+
+        const noteEl = document.getElementById('finish-record-note');
+        const mapName = (MAPS[race.mapId] || MAPS.fjord).label;
+        if (player.finished && typeof player.finishTime === 'number') {
+          const prev = mapRecords[race.mapId];
+          if (typeof prev !== 'number' || player.finishTime < prev) {
+            mapRecords[race.mapId] = player.finishTime;
+            saveRecords(mapRecords);
+            reward += 250;
+            noteEl.textContent = `${mapName} · NEW RECORD ${player.finishTime.toFixed(2)}s (+${reward} CR)`;
+          } else {
+            noteEl.textContent = `${mapName} · Best ${prev.toFixed(2)}s (+${reward} CR)`;
+          }
+          const recStr = formatRecord(mapRecords[race.mapId]);
+          document.getElementById('menu-record').textContent = recStr;
+          const hudRec = document.getElementById('hud-record');
+          if (hudRec) hudRec.textContent = recStr;
+        } else {
+          noteEl.textContent = `${mapName} · Standings (+${reward} CR)`;
+        }
+
+        race.credits += reward;
+        persistEconomySave();
+        syncUpgradeVisualsAndUI();
+
+        document.getElementById('finish-modal').classList.remove('hidden');
+        document.getElementById('finish-modal').classList.add('flex');
+      }
+
+      // =====================================================================
+      // 8. INPUT, MENU & UI BINDINGS
+      // =====================================================================
+      const keys = {};
+      const touchInput = { left: false, right: false, boost: false };
+
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'KeyR') resetRace();
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      const bindHold = (id, prop) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const on = (e) => { e.preventDefault(); touchInput[prop] = true; };
+        const off = () => { touchInput[prop] = false; };
+        el.addEventListener('mousedown', on);
+        el.addEventListener('mouseup', off);
+        el.addEventListener('mouseleave', off);
+        el.addEventListener('touchstart', on, { passive: false });
+        el.addEventListener('touchend', off);
+      };
+      bindHold('btn-left', 'left');
+      bindHold('btn-right', 'right');
+      bindHold('btn-boost', 'boost');
+
+      function applyLiveryToPlayer(index) {
+        const spec = BOAT_SPECS[index] || BOAT_SPECS[0];
+        race.selectedLivery = index;
+        player.name = `You (${spec.name})`;
+        player.speedMult = spec.speedMult || 1;
+        player.accelMult = spec.accelMult || 1;
+        player.turnMult = spec.turnMult || 1;
+        player.boostMult = spec.boostMult || 1;
+        const newTex = makeLiveryTexture(spec.hull, spec.accent);
+        player.root.traverse((obj) => {
+          if (obj.isMesh && obj.geometry && obj.geometry.type === 'BoxGeometry') {
+            const { width, height } = obj.geometry.parameters;
+            if (width < 1.5 && height > 0.9) {
+              if (obj.material.map) obj.material.map.dispose();
+              obj.material.map = newTex;
+              obj.material.needsUpdate = true;
+            }
+            if (width > 2.2 && height < 0.9) obj.material.color.setHex(spec.accent);
+          }
+        });
+        updateSpecBars(spec);
+        persistEconomySave();
+      }
+
+      function updateSpecBars(spec) {
+        const tLv = race.upgrades.turbine - 1;
+        const fLv = race.upgrades.foil - 1;
+        const kLv = race.upgrades.tank - 1;
+        const spd = Math.min(100, Math.round((spec.speedMult || 1) * 72 + tLv * 7));
+        const acc = Math.min(100, Math.round((spec.accelMult || 1) * 70 + tLv * 8));
+        const trn = Math.min(100, Math.round((spec.turnMult || 1) * 68 + fLv * 9));
+        const bst = Math.min(100, Math.round((spec.boostMult || 1) * 66 + kLv * 10));
+
+        const setBar = (idVal, idBar, val) => {
+          const v = document.getElementById(idVal);
+          const b = document.getElementById(idBar);
+          if (v) v.textContent = `${val}%`;
+          if (b) b.style.width = `${val}%`;
+        };
+        const nameEl = document.getElementById('spec-boat-name');
+        if (nameEl) nameEl.textContent = spec.name;
+        setBar('stat-spd-val', 'stat-spd-bar', spd);
+        setBar('stat-acc-val', 'stat-acc-bar', acc);
+        setBar('stat-trn-val', 'stat-trn-bar', trn);
+        setBar('stat-bst-val', 'stat-bst-bar', bst);
+      }
+
+      let pickupToastTimer = null;
+      function flashPickupToast(amount) {
+        const el = document.getElementById('pickup-toast');
+        if (!el) return;
+        el.textContent = typeof amount === 'number' ? `+${amount} CR` : `${amount}`;
+        el.classList.remove('hidden');
+        clearTimeout(pickupToastTimer);
+        pickupToastTimer = setTimeout(() => el.classList.add('hidden'), 1100);
+      }
+
+      const menuEl = document.getElementById('main-menu');
+      const liveryChips = Array.from(document.querySelectorAll('.livery-chip'));
+      liveryChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const idx = Number(chip.dataset.livery || 0);
+          const spec = BOAT_SPECS[idx] || BOAT_SPECS[0];
+          if (!race.unlockedLiveries.includes(idx)) {
+            if (race.credits < spec.price) return;
+            race.credits -= spec.price;
+            race.unlockedLiveries.push(idx);
+            audio.pickup();
+            flashPickupToast(spec.name);
+          }
+          liveryChips.forEach(c => c.classList.toggle('active', Number(c.dataset.livery) === idx));
+          applyLiveryToPlayer(idx);
+          syncUpgradeVisualsAndUI();
+        });
+      });
+
+      document.getElementById('btn-reset-save').addEventListener('click', () => {
+        try {
+          localStorage.removeItem(SAVE_KEY);
+          localStorage.removeItem(RECORDS_KEY);
+        } catch {
+          // Ignore storage restrictions
+        }
+        mapRecords = {};
+        race.credits = 1400;
+        race.unlockedLiveries = [0];
+        race.upgrades = { turbine: 1, foil: 1, tank: 1 };
+        liveryChips.forEach(c => c.classList.toggle('active', Number(c.dataset.livery) === 0));
+        applyLiveryToPlayer(0);
+        applyMapTheme(race.mapId);
+        syncUpgradeVisualsAndUI();
+      });
+
+      const UPGRADE_COSTS = {
+        turbine: { 1: 400, 2: 750 },
+        foil: { 1: 350, 2: 650 },
+        tank: { 1: 350, 2: 650 }
+      };
+
+      function syncUpgradeVisualsAndUI() {
+        const crLabel = `${race.credits.toLocaleString()} CR`;
+        document.getElementById('menu-credits').textContent = crLabel;
+        const hudCr = document.getElementById('hud-credits');
+        if (hudCr) hudCr.textContent = crLabel;
+
+        liveryChips.forEach((chip) => {
+          const idx = Number(chip.dataset.livery || 0);
+          const spec = BOAT_SPECS[idx] || BOAT_SPECS[0];
+          const badge = chip.querySelector(`[data-livery-badge="${idx}"]`);
+          const owned = race.unlockedLiveries.includes(idx);
+          chip.classList.toggle('active', race.selectedLivery === idx);
+          if (badge) {
+            if (owned) {
+              badge.textContent = race.selectedLivery === idx ? 'ACTIVE' : 'OWNED';
+              badge.className = 'font-mono text-[10px] text-emerald-300';
+            } else {
+              badge.textContent = `${spec.price.toLocaleString()} CR`;
+              badge.className = race.credits >= spec.price
+                ? 'font-mono text-[10px] text-amber-300'
+                : 'font-mono text-[10px] text-slate-500';
+            }
+          }
+        });
+
+        const keysList = ['turbine', 'foil', 'tank'];
+        keysList.forEach((key) => {
+          const lv = race.upgrades[key] || 1;
+          const lvlEl = document.getElementById(`upg-${key}-lvl`);
+          const costEl = document.getElementById(`upg-${key}-cost`);
+          const btnEl = document.getElementById(`upg-${key}`);
+          if (lvlEl) lvlEl.textContent = `Lv.${lv}`;
+          if (costEl && btnEl) {
+            if (lv >= 3) {
+              costEl.textContent = 'MAX';
+              btnEl.disabled = true;
+            } else {
+              const cost = UPGRADE_COSTS[key][lv];
+              costEl.textContent = `${cost} CR`;
+              btnEl.disabled = race.credits < cost;
+            }
+          }
+        });
+
+        const turbLv = race.upgrades.turbine;
+        player.twinThrusters.visible = turbLv >= 2;
+        player.twinThrusters.children.forEach((nozzle) => {
+          nozzle.visible = nozzle.userData.quadOnly ? turbLv >= 3 : true;
+        });
+        player.aeroCanards.visible = race.upgrades.foil >= 2;
+        player.aeroCanards.scale.setScalar(race.upgrades.foil >= 3 ? 1.24 : 1.0);
+        player.boostPods.visible = race.upgrades.tank >= 2;
+        player.boostPods.scale.setScalar(race.upgrades.tank >= 3 ? 1.24 : 1.0);
+        updateSpecBars(BOAT_SPECS[race.selectedLivery] || BOAT_SPECS[0]);
+        persistEconomySave();
+      }
+
+      // Spin owned boat livery & Quick Bonus Credits in the menu
+      let showroomSpinOffset = 0;
+      let bonusCooldown = 0;
+      document.getElementById('btn-spin-livery').addEventListener('click', () => {
+        const pool = race.unlockedLiveries.length ? race.unlockedLiveries : [0];
+        const nextIdx = pool[(pool.indexOf(race.selectedLivery) + 1) % pool.length];
+        applyLiveryToPlayer(nextIdx);
+        syncUpgradeVisualsAndUI();
+        showroomSpinOffset = Math.PI * 2;
+        audio.playGate();
+      });
+
+      document.getElementById('btn-bonus-cr').addEventListener('click', () => {
+        if (bonusCooldown > 0) return;
+        race.credits += 250;
+        bonusCooldown = 12;
+        audio.pickup();
+        flashPickupToast(250);
+        syncUpgradeVisualsAndUI();
+      });
+
+      // Drag to orbit the hydrofoil in the live menu showroom
+      let isDraggingShowroom = false;
+      let lastPointerX = 0;
+      canvas.addEventListener('pointerdown', (e) => {
+        if (race.phase !== 'menu') return;
+        isDraggingShowroom = true;
+        lastPointerX = e.clientX;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDraggingShowroom || race.phase !== 'menu') return;
+        const dx = e.clientX - lastPointerX;
+        lastPointerX = e.clientX;
+        showroomSpinOffset += dx * 0.015;
+      });
+      window.addEventListener('pointerup', () => { isDraggingShowroom = false; });
+
+      const menuMapSelect = document.getElementById('menu-map');
+      menuMapSelect.addEventListener('change', () => applyMapTheme(menuMapSelect.value));
+
+      document.getElementById('btn-start-sprint').addEventListener('click', () => {
+        applyMapTheme(menuMapSelect.value);
+        race.aiMultiplier = Number(document.getElementById('menu-diff').value) || 1.0;
+        race.cameraMode = document.getElementById('menu-cam').value === 'hood' ? 'hood' : 'chase';
+        btnCam.textContent = race.cameraMode === 'chase' ? 'Cam: Chase' : 'Cam: Hood';
+        syncUpgradeVisualsAndUI();
+        menuEl.classList.add('hidden');
+        resetRace();
+      });
+
+      document.getElementById('upg-turbine').addEventListener('click', () => buyUpgrade('turbine'));
+      document.getElementById('upg-foil').addEventListener('click', () => buyUpgrade('foil'));
+      document.getElementById('upg-tank').addEventListener('click', () => buyUpgrade('tank'));
+
+      document.getElementById('btn-menu').addEventListener('click', () => {
+        race.phase = 'menu';
+        bannerEl.classList.add('hidden');
+        document.getElementById('finish-modal').classList.add('hidden');
+        document.getElementById('finish-modal').classList.remove('flex');
+        menuEl.classList.remove('hidden');
+      });
+
+      const btnCam = document.getElementById('btn-cam');
+      btnCam.addEventListener('click', () => {
+        race.cameraMode = race.cameraMode === 'chase' ? 'hood' : 'chase';
+        btnCam.textContent = race.cameraMode === 'chase' ? 'Cam: Chase' : 'Cam: Hood';
+      });
+      document.getElementById('btn-restart').addEventListener('click', resetRace);
+      document.getElementById('btn-race-again').addEventListener('click', resetRace);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =====================================================================
+      // 9. PHYSICS & MAIN LOOP
+      // =====================================================================
+      let simTime = 0;
+      let lastNow = performance.now();
+      const bannerEl = document.getElementById('center-banner');
+      const bannerText = document.getElementById('banner-text');
+
+      function updateBoat(b, dt) {
+        const canMove = race.phase === 'racing' || race.phase === 'finished';
+        let throttle = 0;
+        let steer = 0;
+        let wantsBoost = false;
+
+        if (b.isPlayer && canMove) {
+          if (keys['KeyW'] || keys['ArrowUp']) throttle += 1;
+          if (keys['KeyS'] || keys['ArrowDown']) throttle -= 0.65;
+          if (keys['KeyA'] || keys['ArrowLeft'] || touchInput.left) steer += 1;
+          if (keys['KeyD'] || keys['ArrowRight'] || touchInput.right) steer -= 1;
+          wantsBoost = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || touchInput.boost);
+        } else if (canMove) {
+          // Straight-lane AI sprint steering with slight rubber-banding
+          const laneTargetX = b.aiSkill > 1.01 ? -12 : b.aiSkill > 0.96 ? 6 : 16;
+          const desiredHeading = Math.atan2(laneTargetX - b.pos.x, -80);
+          let diff = desiredHeading - b.heading;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+
+          steer = THREE.MathUtils.clamp(diff * 2.2, -1, 1);
+          const progressGap = computeRaceProgress(player) - computeRaceProgress(b);
+          const rubber = THREE.MathUtils.clamp(progressGap * 0.22, -0.08, 0.12);
+          throttle = (b.aiSkill * race.aiMultiplier) + rubber;
+          wantsBoost = b.boost > 55 && Math.random() < 0.03;
+        }
+
+        if (b.boostCooldown > 0) b.boostCooldown -= dt;
+
+        b.boosting = wantsBoost && b.boost > 4 && throttle > 0.1;
+        const tankBonus = b.isPlayer ? (race.upgrades.tank - 1) * 0.2 : 0;
+        const specBoost = b.boostMult || 1;
+        if (b.boosting) {
+          const drainMult = b.isPlayer ? Math.max(0.45, (1 - tankBonus) / specBoost) : 1;
+          b.boost = Math.max(0, b.boost - 28 * drainMult * dt);
+        } else {
+          const regenMult = b.isPlayer ? (1 + (race.upgrades.tank - 1) * 0.25) * specBoost : 1;
+          b.boost = Math.min(100, b.boost + 11 * regenMult * dt);
+        }
+
+        const turbineBonus = b.isPlayer ? 1 + (race.upgrades.turbine - 1) * 0.08 : 1;
+        const specSpeed = b.speedMult || 1;
+        const specAccel = b.accelMult || 1;
+        const baseMax = b.isPlayer ? 82 * turbineBonus * specSpeed : 76 * b.aiSkill * race.aiMultiplier;
+        const maxSpeed = b.boosting ? baseMax * 1.28 : baseMax;
+        const accel = b.boosting ? 76 * turbineBonus * specAccel : 48 * turbineBonus * specAccel;
+
+        b.speed += throttle * accel * dt;
+        b.speed *= Math.pow(0.42, dt);
+        b.speed = THREE.MathUtils.clamp(b.speed, -24, maxSpeed);
+
+        // Steering responsiveness scales with forward speed, boat spec, & Foil Wing upgrade
+        const foilBonus = b.isPlayer ? (1 + (race.upgrades.foil - 1) * 0.14) * (b.turnMult || 1) : 1;
+        const turnRate = (0.35 + Math.min(1, Math.abs(b.speed) / 35) * 1.25) * steer * foilBonus;
+        b.heading += turnRate * dt;
+
+        // Forward direction in Three.js (-Z when heading === Math.PI)
+        const fwdX = Math.sin(b.heading);
+        const fwdZ = Math.cos(b.heading);
+        b.pos.x += fwdX * b.speed * dt;
+        b.pos.z += fwdZ * b.speed * dt;
+
+        // Keep boats inside the straight fjord corridor
+        b.pos.x = THREE.MathUtils.clamp(b.pos.x, -TRACK_HALF_WIDTH + 4, TRACK_HALF_WIDTH - 4);
+        b.pos.z = Math.min(b.pos.z, START_Z + 28);
+
+        // Boost pad check
+        for (const pad of boostPads) {
+          if (b.pos.distanceTo(pad.pos) < pad.radius && b.boostCooldown <= 0) {
+            b.boost = Math.min(100, b.boost + 42);
+            b.speed = Math.max(b.speed, maxSpeed * 1.24);
+            b.boostCooldown = 1.2;
+            if (b.isPlayer) audio.playBoost();
+          }
+        }
+
+        // Collectible credit pods along the sprint corridor
+        for (const pod of creditPods) {
+          if (pod.collected) {
+            pod.respawnTimer -= dt;
+            if (pod.respawnTimer <= 0) {
+              pod.collected = false;
+              pod.group.visible = true;
+            }
+            continue;
+          }
+          if (b.pos.distanceTo(pod.pos) < pod.radius) {
+            pod.collected = true;
+            pod.respawnTimer = 18;
+            pod.group.visible = false;
+            if (b.isPlayer && race.phase === 'racing') {
+              race.credits += pod.value;
+              const crLabel = `${race.credits.toLocaleString()} CR`;
+              document.getElementById('menu-credits').textContent = crLabel;
+              const hudCr = document.getElementById('hud-credits');
+              if (hudCr) hudCr.textContent = crLabel;
+              audio.pickup();
+              flashPickupToast(pod.value);
+              persistEconomySave();
+            }
+          }
+        }
+
+        if (!b.finished && b.pos.z <= currentFinishZ) {
+          b.finished = true;
+          b.finishTime = race.elapsed;
+          b.bestLapTime = race.elapsed;
+          if (b.isPlayer) showLeaderboard();
+        }
+
+        // Wrong-way indicator for player (facing +Z instead of -Z)
+        if (b.isPlayer && race.phase === 'racing') {
+          b.wrongWay = fwdZ > 0.55 && Math.abs(b.speed) > 10;
+        }
+
+        // Hydrofoil buoyancy & visual tilt
+        const wy = sampleWave(b.pos.x, b.pos.z, simTime);
+        b.root.position.set(b.pos.x, wy + (b.boosting ? 0.65 : 0.14), b.pos.z);
+        b.root.rotation.y = b.heading;
+        b.root.rotation.z = steer * 0.15;
+        b.root.rotation.x = -(b.speed / 120) * 0.08;
+        b.outboardPivot.rotation.y = steer * 0.36;
+
+        // Spin prop blur discs & animate twin rooster-tail sprays
+        const speedRatio = THREE.MathUtils.clamp(Math.abs(b.speed) / 80, 0, 1);
+        for (const pd of b.propDiscs) {
+          pd.rotation.y += dt * (18 + speedRatio * 42);
+        }
+        b.sprays.forEach((sp, sIdx) => {
+          const pulse = 0.85 + 0.25 * Math.sin(simTime * 22 + sIdx * 1.4);
+          const scale = (0.55 + speedRatio * 1.25 + (b.boosting ? 0.75 : 0)) * pulse;
+          sp.scale.set(scale, scale, scale);
+          sp.material.opacity = speedRatio * (b.boosting ? 0.65 : 0.34);
+        });
+
+        // Wake ribbon trail
+        const wakeIntensity = THREE.MathUtils.clamp(Math.abs(b.speed) / 65, 0, 1);
+        for (let i = b.wakes.length - 1; i > 0; i--) {
+          b.wakes[i].pos.copy(b.wakes[i - 1].pos);
+        }
+        b.wakes[0].pos.set(b.pos.x - fwdX * 5.2, wy + 0.15, b.pos.z - fwdZ * 5.2);
+        b.wakes.forEach((w, idx) => {
+          w.mesh.position.copy(w.pos);
+          w.mesh.rotation.y = b.heading;
+          w.mesh.material.opacity = (1 - idx / b.wakes.length) * 0.42 * wakeIntensity;
+        });
+      }
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        simTime += dt;
+
+        // Countdown & timer
+        if (race.phase === 'countdown') {
+          race.countdownTimer -= dt;
+          const step = Math.ceil(race.countdownTimer);
+          if (step !== race.lastCountStep && step >= 1 && step <= 3) {
+            race.lastCountStep = step;
+            audio.countdown(false);
+          }
+          bannerEl.classList.remove('hidden');
+          if (race.countdownTimer > 0.6) {
+            bannerText.textContent = String(Math.max(1, Math.ceil(race.countdownTimer - 0.6)));
+          } else {
+            bannerText.textContent = 'SPRINT!';
+            if (race.lastCountStep !== 0) {
+              race.lastCountStep = 0;
+              audio.countdown(true);
+            }
+          }
+          if (race.countdownTimer <= 0) {
+            race.phase = 'racing';
+            bannerEl.classList.add('hidden');
+          }
+        } else if (race.phase === 'racing') {
+          race.elapsed += dt;
+        }
+
+        // Animate fjord water vertices & subtle texture scroll
+        waterTex.offset.y -= dt * 0.16;
+        const wPos = waterGeo.attributes.position;
+        for (let i = 0; i < wPos.count; i++) {
+          const bx = waterBase[i * 3];
+          const bz = waterBase[i * 3 + 2];
+          wPos.setY(i, sampleWave(bx, bz, simTime));
+        }
+        wPos.needsUpdate = true;
+        waterGeo.computeVertexNormals();
+
+        // Animate turbines, lighthouse, ice floes & slalom buoys
+        for (const r of turbineRotors) r.rotation.z += dt * 0.9;
+        for (const lb of lighthouseBeams) lb.rotation.y += dt * 0.35;
+        for (const fl of iceFloes) {
+          fl.mesh.position.y = 0.2 + sampleWave(fl.x, fl.z, simTime + fl.phase) * 0.45;
+        }
+        for (const sb of slalomBuoys) {
+          sb.mesh.position.y = 1.4 + sampleWave(sb.x, sb.z, simTime + sb.phase) * 0.6;
+        }
+        for (const pod of creditPods) {
+          if (!pod.collected) {
+            pod.group.rotation.y += dt * 2.4;
+            pod.group.position.y = 2.2 + Math.sin(simTime * 3 + pod.pos.z * 0.02) * 0.45;
+          }
+        }
+
+        // Update boats
+        if (bonusCooldown > 0) bonusCooldown -= dt;
+        if (race.phase === 'menu') {
+          // Live showroom turntable in front of the camera
+          const wy = sampleWave(0, START_Z - 14, simTime);
+          player.pos.set(0, 0, START_Z - 14);
+          showroomSpinOffset *= Math.pow(0.18, dt);
+          player.heading = Math.PI + Math.sin(simTime * 0.7) * 0.45 + showroomSpinOffset;
+          player.root.position.set(0, wy + 0.35, START_Z - 14);
+          player.root.rotation.set(0, player.heading, Math.sin(simTime * 1.8) * 0.06);
+          player.outboardPivot.rotation.y = Math.sin(simTime * 1.4) * 0.2;
+          for (const pd of player.propDiscs) pd.rotation.y += dt * 28;
+          boats.slice(1).forEach((b, idx) => {
+            const side = idx % 2 === 0 ? -1 : 1;
+            const bx = side * (16 + idx * 5);
+            const bz = START_Z - 26 - idx * 8;
+            b.pos.set(bx, 0, bz);
+            b.root.position.set(bx, sampleWave(bx, bz, simTime) + 0.15, bz);
+            b.root.rotation.set(0, Math.PI + side * 0.25, 0);
+          });
+        } else {
+          for (const b of boats) updateBoat(b, dt);
+        }
+
+        // Camera follow + dynamic boost FOV & subtle shake
+        const targetFov = player.boosting ? 72 : 62;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.1);
+          camera.updateProjectionMatrix();
+        }
+        const shake = player.boosting ? Math.sin(simTime * 55) * 0.14 : 0;
+
+        const fwdX = Math.sin(player.heading);
+        const fwdZ = Math.cos(player.heading);
+        if (race.phase === 'menu') {
+          const desired = new THREE.Vector3(
+            Math.sin(simTime * 0.35) * 14,
+            7.2,
+            START_Z + 6
+          );
+          camera.position.lerp(desired, 0.06);
+          camera.lookAt(0, 2.2, START_Z - 14);
+        } else if (race.cameraMode === 'chase') {
+          const desired = new THREE.Vector3(
+            player.pos.x - fwdX * 19 + shake,
+            7.4 + (player.boosting ? 0.6 : 0),
+            player.pos.z - fwdZ * 19
+          );
+          camera.position.lerp(desired, 0.12);
+          camera.lookAt(player.pos.x + fwdX * 18, 2.2, player.pos.z + fwdZ * 18);
+        } else {
+          const desired = new THREE.Vector3(
+            player.pos.x + fwdX * 2.2 + shake,
+            3.6,
+            player.pos.z + fwdZ * 2.2
+          );
+          camera.position.lerp(desired, 0.22);
+          camera.lookAt(player.pos.x + fwdX * 28, 2.0, player.pos.z + fwdZ * 28);
+        }
+
+        // HUD telemetry updates
+        const knots = Math.round(Math.abs(player.speed) * 1.45);
+        document.getElementById('hud-speed').textContent = `${knots} kt`;
+        document.getElementById('hud-boost-txt').textContent = `${Math.round(player.boost)}%`;
+        document.getElementById('hud-boost-bar').style.width = `${Math.round(player.boost)}%`;
+
+        const progPct = Math.round(THREE.MathUtils.clamp(computeRaceProgress(player), 0, 1) * 100);
+        const hudProg = document.getElementById('hud-prog');
+        if (hudProg) hudProg.textContent = `${progPct}%`;
+
+        const hudTime = document.getElementById('hud-time');
+        if (hudTime) hudTime.textContent = `${race.elapsed.toFixed(2)}s`;
+
+        const ranked = boats.slice().sort((a, b) => computeRaceProgress(b) - computeRaceProgress(a));
+        const rank = ranked.indexOf(player) + 1;
+        const hudPos = document.getElementById('hud-pos');
+        if (hudPos) hudPos.textContent = `${rank} / ${boats.length}`;
+
+        if (player.wrongWay) {
+          bannerEl.classList.remove('hidden');
+          bannerText.textContent = 'WRONG WAY';
+        } else if (race.phase === 'racing') {
+          bannerEl.classList.add('hidden');
+        }
+
+        drawMinimap();
+        renderer.render(scene, camera);
+      }
+
+      resetRace();
+      applyMapTheme('fjord');
+      applyLiveryToPlayer(race.selectedLivery);
+      syncUpgradeVisualsAndUI();
+      race.phase = 'menu';
+      bannerEl.classList.add('hidden');
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
