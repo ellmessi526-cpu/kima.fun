@@ -1,85 +1,135 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#100d1d">
+<meta name="theme-color" content="#0d0b17">
 <title>Kimas Arcade</title>
-
 <style>
 :root {
-  --bg: #0d0b17;
-  --panel: #171326;
+  --bg: #0b0914;
+  --panel: #151126;
+  --panel-border: rgba(166, 77, 255, 0.28);
   --purple: #9b4dff;
   --pink: #e14cff;
+  --cyan: #38bdf8;
   --text: #f7f3ff;
-  --muted: #b9b1c9;
+  --muted: #b1a7c7;
 }
 
 * { box-sizing: border-box; }
-
 html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  background: radial-gradient(ellipse at top, #21113c, #0d0b17 48%);
   color: var(--text);
-  font-family: Arial, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(155, 77, 255, 0.28), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 90% 20%, rgba(56, 189, 248, 0.12), transparent 50%),
+    var(--bg);
+  position: relative;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
 }
 
 header {
   position: sticky;
   top: 0;
-  background: #100d1ded;
-  border-bottom: 1px solid #ffffff18;
+  z-index: 50;
+  background: rgba(13, 11, 23, 0.82);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .nav {
-  max-width: 1180px;
+  max-width: 1220px;
   margin: auto;
-  padding: 18px 24px;
+  padding: 16px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
 }
 
 .logo {
-  font-size: 25px;
+  font-size: 22px;
   font-weight: 900;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: var(--text);
 }
 
-.logo span { color: #bd69ff; }
+.logo span {
+  background: linear-gradient(90deg, #c084fc, #f472b6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 
-.nav a {
-  color: white;
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.nav-links a {
+  color: var(--muted);
   text-decoration: none;
-  font-weight: bold;
+  font-size: 14px;
+  font-weight: 700;
+  transition: color 0.15s;
+}
+
+.nav-links a:hover { color: #fff; }
+
+main {
+  position: relative;
+  z-index: 1;
 }
 
 .hero {
-  max-width: 1180px;
-  margin: 44px auto 30px;
-  padding: 55px 28px;
+  max-width: 1220px;
+  margin: 36px auto 28px;
+  padding: 64px 28px;
   text-align: center;
-  border: 1px solid #a64dff66;
-  border-radius: 25px;
-  background: linear-gradient(115deg, #24113e, #17132b, #301448);
+  border: 1px solid rgba(166, 77, 255, 0.35);
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(36, 17, 62, 0.9), rgba(18, 15, 36, 0.92), rgba(48, 20, 72, 0.85));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .eyebrow {
-  color: #d39cff;
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(155, 77, 255, 0.16);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  color: #e9d5ff;
   text-transform: uppercase;
-  letter-spacing: 4px;
-  font-size: 12px;
-  font-weight: bold;
+  letter-spacing: 3px;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .hero h1 {
-  font-size: clamp(38px, 7vw, 72px);
-  margin: 12px 0;
-  background: linear-gradient(90deg, white, #d9a3ff, #a76aff);
+  font-size: clamp(40px, 7vw, 76px);
+  line-height: 1.05;
+  margin: 18px 0 12px;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #ffffff, #d8b4fe 45%, #f472b6);
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
@@ -87,190 +137,456 @@ header {
 .hero p {
   color: var(--muted);
   font-size: 18px;
+  max-width: 560px;
+  margin: 0 auto 28px;
+  line-height: 1.6;
+}
+
+.hero-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px 24px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  font-weight: 700;
+  color: #e9d5ff;
+}
+
+.hero-stats strong {
+  color: #38bdf8;
+  font-size: 15px;
+  margin-right: 4px;
 }
 
 .section {
-  max-width: 1180px;
-  margin: 38px auto;
+  max-width: 1220px;
+  margin: 40px auto;
   padding: 0 24px;
 }
 
-.section-head {
+.controls {
   display: flex;
-  align-items: end;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-btn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-btn:hover {
+  color: #fff;
+  border-color: rgba(192, 132, 252, 0.5);
+}
+
+.filter-btn.active {
+  background: linear-gradient(90deg, #7c3aed, #c026d3);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.4);
+}
+
+.search-box {
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 12, 28, 0.85);
+  color: #fff;
+  font-size: 14px;
+  min-width: 230px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.search-box::placeholder { color: #7c7296; }
+.search-box:focus { border-color: #a855f7; }
 
 .games {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 
 .card {
-  background: linear-gradient(160deg, #1d1830, #12101e);
-  border: 1px solid #a64dff66;
-  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, rgba(29, 24, 48, 0.96), rgba(16, 13, 28, 0.98));
+  border: 1px solid var(--panel-border);
+  border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 12px 35px #0006;
-  transition: transform .2s;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.42);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-6px);
+  border-color: rgba(216, 180, 254, 0.7);
+  box-shadow: 0 22px 45px rgba(0, 0, 0, 0.55), 0 0 24px rgba(155, 77, 255, 0.22);
+}
+
+.preview-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
 }
 
 .preview {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   display: block;
   object-fit: cover;
-  background: #211733;
 }
 
 .preview-fallback {
   width: 100%;
-  aspect-ratio: 16 / 9;
-  display: none;
+  height: 100%;
+  display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 10px;
-  background: radial-gradient(circle, #56307a, #171126);
-  color: #e6d5ff;
-  font-weight: bold;
+  gap: 6px;
+  color: #fff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
 }
 
-.preview-fallback b { font-size: 54px; }
+.preview-fallback .icon { font-size: 48px; }
+.preview-fallback span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
 
-.card-body { padding: 22px; }
+.theme-avatar { background: linear-gradient(135deg, #7f1d1d, #ea580c 55%, #0ea5e9); }
+.theme-bark { background: linear-gradient(135deg, #065f46, #10b981 55%, #38bdf8); }
+.theme-friday { background: linear-gradient(135deg, #312e81, #7c3aed 55%, #ec4899); }
+.theme-cosmic { background: linear-gradient(135deg, #0f172a, #0284c7 55%, #a855f7); }
+.theme-desert { background: linear-gradient(135deg, #78350f, #d97706 55%, #f59e0b); }
+.theme-wake { background: linear-gradient(135deg, #0c4a6e, #0284c7 55%, #2dd4bf); }
+
+.badge-top {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card-body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
 
 .tag {
-  display: inline-block;
-  padding: 6px 10px;
+  align-self: flex-start;
+  padding: 5px 10px;
   border-radius: 99px;
-  background: #7d35ba35;
-  color: #d9b5ff;
+  background: rgba(155, 77, 255, 0.18);
+  color: #e9d5ff;
   font-size: 11px;
-  font-weight: bold;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .card h3 {
-  font-size: 24px;
+  font-size: 20px;
   margin: 12px 0 8px;
+  line-height: 1.25;
 }
 
 .card p {
   color: var(--muted);
+  font-size: 14px;
   line-height: 1.55;
-  margin-bottom: 20px;
+  margin: 0 0 20px;
+  flex: 1;
 }
 
 .play {
   display: inline-flex;
-  padding: 13px 22px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
   border-radius: 12px;
-  background: linear-gradient(90deg, #7625d9, #b33be8);
-  color: white;
+  background: linear-gradient(90deg, #7c3aed, #c026d3);
+  color: #fff;
   text-decoration: none;
+  font-size: 13px;
   font-weight: 900;
+  letter-spacing: 0.05em;
+  transition: filter 0.15s, transform 0.12s;
+}
+
+.play:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--muted);
+  font-weight: 700;
+  display: none;
 }
 
 footer {
+  position: relative;
+  z-index: 1;
   text-align: center;
-  color: #9f93b4;
-  padding: 40px 20px;
-  margin-top: 55px;
+  color: #8f84a8;
+  font-size: 14px;
+  padding: 42px 20px 50px;
+  margin-top: 48px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-@media(max-width:760px) {
+@media (max-width: 1024px) {
+  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
   .games { grid-template-columns: 1fr; }
-  .section-head {
-    align-items: start;
-    flex-direction: column;
-  }
+  .hero { margin: 24px 16px; padding: 44px 20px; }
+  .section { padding: 0 16px; }
+  .search-box { width: 100%; }
 }
 </style>
 </head>
-
 <body>
 
 <header>
   <nav class="nav">
-    <div class="logo">KIMAS <span>ARCADE</span></div>
-    <a href="#games">GAMES ↓</a>
+    <a class="logo" href="#">KIMAS <span>ARCADE</span></a>
+    <div class="nav-links">
+      <a href="#games">Games</a>
+      <a href="avatar_four_elements_mastery.html">Quick Play →</a>
+    </div>
   </nav>
 </header>
 
 <main>
+  <section class="hero">
+    <div class="eyebrow">Your next game starts here</div>
+    <h1>KIMAS ARCADE</h1>
+    <p>Jump straight into fast-paced fighting, 3D racing, park tag, and cosmic wave runners right in your browser.</p>
+    <div class="hero-stats">
+      <span><strong>6</strong> Playable Games</span>
+      <span><strong>0</strong> Downloads Needed</span>
+      <span><strong>100%</strong> Free in Browser</span>
+    </div>
+  </section>
 
-<section class="hero">
-  <div class="eyebrow">Your next game starts here</div>
-  <h1>KIMAS ARCADE</h1>
-  <p>Play. Explore. Enjoy.</p>
-</section>
-
-<section class="section" id="games">
-
-  <div class="section-head">
-    <h2>Featured Games</h2>
-    <p>Choose a game and jump straight in.</p>
-  </div>
-
-  <div class="games">
-
-    <article class="card">
-      <img class="preview"
-        src="avatar_preview.png"
-        alt="Avatar gameplay screenshot"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-
-      <div class="preview-fallback">
-        <b>🌊 🔥</b>
-        <span>ADD REAL GAME SCREENSHOT</span>
+  <section class="section" id="games">
+    <div class="controls">
+      <div class="filters" id="filterBar">
+        <button class="filter-btn active" data-filter="all">All Games</button>
+        <button class="filter-btn" data-filter="fighting">Fighting</button>
+        <button class="filter-btn" data-filter="racing">Racing</button>
+        <button class="filter-btn" data-filter="3d">3D Action</button>
+        <button class="filter-btn" data-filter="arcade">Arcade</button>
       </div>
+      <input type="search" id="searchInput" class="search-box" placeholder="Search games..." aria-label="Search games">
+    </div>
 
-      <div class="card-body">
-        <span class="tag">Elemental fighting</span>
-        <h3>Avatar: Four Elements Mastery</h3>
-        <p>Master the elements, use powerful abilities and battle your opponent in the arena.</p>
-        <a class="play" href="avatar_four_elements_mastery.html">
-          PLAY NOW →
-        </a>
-      </div>
-    </article>
+    <div class="games" id="gamesGrid">
 
-    <article class="card">
-      <img class="preview"
-        src="desert_dash_preview.png"
-        alt="Desert Dash gameplay screenshot"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <!-- 1. Avatar -->
+      <article class="card" data-category="fighting" data-title="avatar four elements mastery han kora nisha world fighter">
+        <div class="preview-wrap">
+          <img class="preview" src="avatar_preview.png" alt="Avatar: Four Elements Mastery"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-avatar" style="display:none">
+            <div class="icon">🔥🌊</div>
+            <span>Elemental Arena</span>
+          </div>
+          <span class="badge-top">1P / 2P Local</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">Elemental Fighting</span>
+          <h3>Avatar: Four Elements Mastery</h3>
+          <p>Master fire, water, air, and earth with 6 fighters, 24 skins, and 5 arcade levels in Han Kora: Nisha World Fighter.</p>
+          <a class="play" href="avatar_four_elements_mastery.html">PLAY NOW →</a>
+        </div>
+      </article>
 
-      <div class="preview-fallback">
-        <b>🏎️</b>
-        <span>ADD REAL GAME SCREENSHOT</span>
-      </div>
+      <!-- 2. Bark & Tag -->
+      <article class="card" data-category="3d arcade" data-title="bark and tag 3d dog park">
+        <div class="preview-wrap">
+          <img class="preview" src="bark_tag_preview.png" alt="Bark & Tag"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-bark" style="display:none">
+            <div class="icon">🐾</div>
+            <span>3D Park Tag</span>
+          </div>
+          <span class="badge-top">3D · 1P / 2P</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">3D Action</span>
+          <h3>Bark &amp; Tag</h3>
+          <p>Dash, bark, and dodge rival pups across 5 3D arenas, collect treats for coins, and unlock new dog breeds.</p>
+          <a class="play" href="bark_tag.html">PLAY NOW →</a>
+        </div>
+      </article>
 
-      <div class="card-body">
-        <span class="tag">Racing</span>
-        <h3>Desert Dash</h3>
-        <p>Race through five tracks, beat rival drivers, earn coins and upgrade your car.</p>
-        <a class="play" href="desert_dash.html">
-          PLAY NOW →
-        </a>
-      </div>
-    </article>
+      <!-- 3. Black Friday Simulator -->
+      <article class="card" data-category="3d racing" data-title="black friday simulator mall cart race">
+        <div class="preview-wrap">
+          <img class="preview" src="black_friday_preview.png" alt="Black Friday Simulator"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-friday" style="display:none">
+            <div class="icon">🛒⚡</div>
+            <span>620m Mall Sprint</span>
+          </div>
+          <span class="badge-top">3D Racer</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">3D Racing</span>
+          <h3>Black Friday Simulator</h3>
+          <p>Push your shopping cart across 5 mall venues, smash spikes with turbo, flip deals at checkout, and buy mansions.</p>
+          <a class="play" href="camera_view_draw_distance_fix.html">PLAY NOW →</a>
+        </div>
+      </article>
 
-  </div>
-</section>
+      <!-- 4. Cosmic Waves -->
+      <article class="card" data-category="arcade" data-title="cosmic waves endless race neon">
+        <div class="preview-wrap">
+          <img class="preview" src="cosmic_waves_preview.png" alt="Cosmic Waves"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-cosmic" style="display:none">
+            <div class="icon">🚀✨</div>
+            <span>Wave Runner</span>
+          </div>
+          <span class="badge-top">Classic &amp; Endless</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">Arcade</span>
+          <h3>Cosmic Waves</h3>
+          <p>Thread your ship through spikes, spinning gears, and pulsing lasers across 4 worlds, Race mode, and Endless runs.</p>
+          <a class="play" href="cosmic_waves-3.html">PLAY NOW →</a>
+        </div>
+      </article>
 
+      <!-- 5. Desert Dash -->
+      <article class="card" data-category="racing" data-title="desert dash car racing garage">
+        <div class="preview-wrap">
+          <img class="preview" src="desert_dash_preview.png" alt="Desert Dash"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-desert" style="display:none">
+            <div class="icon">🏎️🌵</div>
+            <span>2D &amp; 3D View</span>
+          </div>
+          <span class="badge-top">5 Tracks</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">Racing</span>
+          <h3>Desert Dash</h3>
+          <p>Race three rival drivers across five curving tracks, switch between top-down and 3D views, and upgrade in the Garage.</p>
+          <a class="play" href="desert_dash.html">PLAY NOW →</a>
+        </div>
+      </article>
+
+      <!-- 6. Wakebreaker -->
+      <article class="card" data-category="3d racing" data-title="wakebreaker arctic fjord sprint hydrofoil boat">
+        <div class="preview-wrap">
+          <img class="preview" src="wakebreaker_preview.png" alt="Wakebreaker"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-wake" style="display:none">
+            <div class="icon">🚤❄️</div>
+            <span>Hydrofoil Sprint</span>
+          </div>
+          <span class="badge-top">3D Boat Racer</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">3D Racing</span>
+          <h3>Wakebreaker</h3>
+          <p>Pilot a hydrofoil across 6 sprint maps from Arctic Fjord to Neon Trench, unlock liveries, and upgrade your turbine.</p>
+          <a class="play" href="fix_truncated_camera_branch_in_animate.html">PLAY NOW →</a>
+        </div>
+      </article>
+
+      <div class="empty-state" id="emptyState">No games match your search. Try another filter!</div>
+    </div>
+  </section>
 </main>
 
 <footer>
-  © Kimas Arcade · Made for players
+  © 2026 Kimas Arcade · Made for players
 </footer>
+
+<script>
+(() => {
+  const buttons = document.querySelectorAll('.filter-btn');
+  const searchInput = document.getElementById('searchInput');
+  const cards = Array.from(document.querySelectorAll('.card'));
+  const emptyState = document.getElementById('emptyState');
+  let activeFilter = 'all';
+
+  function applyFilters() {
+    const query = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const cats = card.dataset.category.split(' ');
+      const title = card.dataset.title || '';
+      const matchesCat = activeFilter === 'all' || cats.includes(activeFilter);
+      const matchesQuery = !query || title.includes(query);
+      const show = matchesCat && matchesQuery;
+      card.style.display = show ? 'flex' : 'none';
+      if (show) visible++;
+    });
+
+    emptyState.style.display = visible === 0 ? 'block' : 'none';
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      applyFilters();
+    });
+  });
+
+  searchInput.addEventListener('input', applyFilters);
+})();
+</script>
 
 </body>
 </html>
