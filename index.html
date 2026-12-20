@@ -258,7 +258,6 @@
       let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
       bestEl.textContent = bestScore;
 
-      // Web Audio sound synth
       let audioCtx = null;
       let muted = false;
 
@@ -283,8 +282,7 @@
         osc.stop(audioCtx.currentTime + duration);
       }
 
-      // Game state
-      let state = "menu"; // menu | playing | paused | gameover
+      let state = "menu";
       let score = 0;
       let lives = 3;
       let level = 1;
@@ -482,12 +480,10 @@
       function update(dt) {
         if (state !== "playing") return;
 
-        // Paddle keyboard movement
         if (keys.left) paddle.x -= paddle.speed * dt;
         if (keys.right) paddle.x += paddle.speed * dt;
         paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
 
-        // Timers
         if (comboTimer > 0) {
           comboTimer -= dt;
           if (comboTimer <= 0) {
@@ -510,7 +506,6 @@
           }
         }
 
-        // Lasers
         for (let i = lasers.length - 1; i >= 0; i--) {
           const l = lasers[i];
           l.y += l.vy * dt;
@@ -527,13 +522,11 @@
           if (hit || l.y < 0) lasers.splice(i, 1);
         }
 
-        // Balls
         for (let i = balls.length - 1; i >= 0; i--) {
           const b = balls[i];
           b.x += b.vx * dt;
           b.y += b.vy * dt;
 
-          // Walls
           if (b.x - b.r < 0) {
             b.x = b.r;
             b.vx = Math.abs(b.vx);
@@ -549,7 +542,6 @@
             playTone(260, 0.04, "sine", 0.06);
           }
 
-          // Paddle collision
           if (
             b.vy > 0 &&
             b.y + b.r >= paddle.y &&
@@ -566,7 +558,6 @@
             playTone(400, 0.06, "triangle", 0.1);
           }
 
-          // Brick collision
           for (let j = bricks.length - 1; j >= 0; j--) {
             const br = bricks[j];
             if (
@@ -591,7 +582,6 @@
             }
           }
 
-          // Bottom miss
           if (b.y - b.r > H) {
             balls.splice(i, 1);
           }
@@ -609,7 +599,6 @@
           resetBall();
         }
 
-        // Next level
         if (bricks.length === 0) {
           level += 1;
           playTone(520, 0.12, "triangle", 0.14);
@@ -619,7 +608,6 @@
           updateHUD();
         }
 
-        // Powerups
         for (let i = powerups.length - 1; i >= 0; i--) {
           const p = powerups[i];
           p.y += p.vy * dt;
@@ -636,7 +624,6 @@
           }
         }
 
-        // Particles
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
           pt.x += pt.vx * dt;
@@ -667,7 +654,6 @@
         ctx.clearRect(0, 0, W, H);
         drawGrid();
 
-        // Bricks
         for (const br of bricks) {
           ctx.save();
           ctx.fillStyle = br.color;
@@ -683,7 +669,6 @@
           ctx.restore();
         }
 
-        // Paddle
         ctx.save();
         ctx.fillStyle = laserTimer > 0 ? "#ffbe0b" : "#00f3ff";
         ctx.shadowColor = ctx.fillStyle;
@@ -693,7 +678,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Lasers
         ctx.save();
         ctx.fillStyle = "#ffbe0b";
         ctx.shadowColor = "#ffbe0b";
@@ -703,7 +687,6 @@
         }
         ctx.restore();
 
-        // Powerups
         for (const p of powerups) {
           ctx.save();
           ctx.fillStyle = p.color;
@@ -720,7 +703,6 @@
           ctx.restore();
         }
 
-        // Balls
         for (const b of balls) {
           ctx.save();
           ctx.fillStyle = "#ffffff";
@@ -732,7 +714,6 @@
           ctx.restore();
         }
 
-        // Particles
         for (const pt of particles) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
@@ -751,7 +732,6 @@
         requestAnimationFrame(loop);
       }
 
-      // Controls
       window.addEventListener("keydown", (e) => {
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
         if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
@@ -782,7 +762,7 @@
         (e) => {
           if (state === "playing" && e.touches.length > 0) {
             e.preventDefault();
-            movePaddleToClientX(e.touches[0].clientX);
+            movePaddleTo this.movePaddleToClientX(e.touches[0].clientX);
           }
         },
         { passive: false }
