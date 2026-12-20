@@ -137,7 +137,7 @@ main {
 .hero p {
   color: var(--muted);
   font-size: 18px;
-  max-width: 560px;
+  max-width: 580px;
   margin: 0 auto 28px;
   line-height: 1.6;
 }
@@ -286,6 +286,8 @@ main {
 .theme-cosmic { background: linear-gradient(135deg, #0f172a, #0284c7 55%, #a855f7); }
 .theme-desert { background: linear-gradient(135deg, #78350f, #d97706 55%, #f59e0b); }
 .theme-wake { background: linear-gradient(135deg, #0c4a6e, #0284c7 55%, #2dd4bf); }
+.theme-pigeon { background: linear-gradient(135deg, #1f7a5c, #d49b1a 58%, #c84b31); }
+.theme-krillion { background: linear-gradient(135deg, #041c2c, #0ea5e9 52%, #22f3e6); }
 
 .badge-top {
   position: absolute;
@@ -396,7 +398,7 @@ footer {
     <a class="logo" href="#">KIMAS <span>ARCADE</span></a>
     <div class="nav-links">
       <a href="#games">Games</a>
-      <a href="avatar_four_elements_mastery.html">Quick Play →</a>
+      <a href="pigeon_empire_crumbs_to_mansion.html">Quick Play →</a>
     </div>
   </nav>
 </header>
@@ -405,9 +407,9 @@ footer {
   <section class="hero">
     <div class="eyebrow">Your next game starts here</div>
     <h1>KIMAS ARCADE</h1>
-    <p>Jump straight into fast-paced fighting, 3D racing, park tag, and cosmic wave runners right in your browser.</p>
+    <p>Jump straight into fighting, 3D racing, flock tycoons, bioluminescent trivia, and cosmic wave runners in your browser.</p>
     <div class="hero-stats">
-      <span><strong>6</strong> Playable Games</span>
+      <span><strong>8</strong> Playable Games</span>
       <span><strong>0</strong> Downloads Needed</span>
       <span><strong>100%</strong> Free in Browser</span>
     </div>
@@ -421,6 +423,7 @@ footer {
         <button class="filter-btn" data-filter="racing">Racing</button>
         <button class="filter-btn" data-filter="3d">3D Action</button>
         <button class="filter-btn" data-filter="arcade">Arcade</button>
+        <button class="filter-btn" data-filter="trivia">Trivia</button>
       </div>
       <input type="search" id="searchInput" class="search-box" placeholder="Search games..." aria-label="Search games">
     </div>
@@ -538,6 +541,44 @@ footer {
           <h3>Wakebreaker</h3>
           <p>Pilot a hydrofoil across 6 sprint maps from Arctic Fjord to Neon Trench, unlock liveries, and upgrade your turbine.</p>
           <a class="play" href="fix_truncated_camera_branch_in_animate.html">PLAY NOW →</a>
+        </div>
+      </article>
+
+      <!-- 7. Pigeon Empire -->
+      <article class="card" data-category="arcade" data-title="pigeon empire crumbs to mansion plaza tycoon">
+        <div class="preview-wrap">
+          <img class="preview" src="pigeon_empire_preview.png" alt="Pigeon Empire: Crumbs to Mansion"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-pigeon" style="display:none">
+            <div class="icon">🕊️🏰</div>
+            <span>Flock Tycoon</span>
+          </div>
+          <span class="badge-top">Auto-Save</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">Plaza Tycoon</span>
+          <h3>Pigeon Empire: Crumbs to Mansion</h3>
+          <p>Fly, dash, and coo-burst across a storybook plaza, recruit specialists, and upgrade from bench to manor.</p>
+          <a class="play" href="pigeon_empire_crumbs_to_mansion.html">PLAY NOW →</a>
+        </div>
+      </article>
+
+      <!-- 8. Depths of Krillion -->
+      <article class="card" data-category="trivia" data-title="depths of krillion bioluminescent rarity trivia">
+        <div class="preview-wrap">
+          <img class="preview" src="depths_of_krillion_preview.png" alt="Depths of Krillion"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="preview-fallback theme-krillion" style="display:none">
+            <div class="icon">🦐🌊</div>
+            <span>700m Dive</span>
+          </div>
+          <span class="badge-top">Timed &amp; Practice</span>
+        </div>
+        <div class="card-body">
+          <span class="tag">Rarity Trivia</span>
+          <h3>Depths of Krillion</h3>
+          <p>Descend to 700m by picking obscure answers over clichés, climbing the rarity ladder, and sharing dive grids.</p>
+          <a class="play" href="possible_answers_rarity_ladder_upgrade_2.html">PLAY NOW →</a>
         </div>
       </article>
 
